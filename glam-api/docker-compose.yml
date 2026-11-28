@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+
+  # Base de datos MongoDB (si usás MongoDB Atlas, podés borrar este servicio
+  # y poner la cadena de Atlas en MONGO_CONNECTION_STRING del archivo .env)
+  mongodb:
+    image: mongo:8.0
+    container_name: glam-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_USER}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD}"
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - glam-network
+    restart: unless-stopped
+
+  # API .NET 10
+  glam-api:
+    build:
+      context: .
+      dockerfile: Glam.API/Dockerfile
+    container_name: glam-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__MongoDb=${MONGO_CONNECTION_STRING:-mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin}
+      - MongoDb__DatabaseName=${MONGO_DATABASE:-GlamDB}
+      - JwtSettings__Secret=${JWT_SECRET}
+      - JwtSettings__Issuer=${JWT_ISSUER}
+      - JwtSettings__Audience=${JWT_AUDIENCE}
+      - MercadoPago__AccessToken=${MP_ACCESS_TOKEN}
+      - Google__ClientId=${GOOGLE_CLIENT_ID}
+      - SembrarDatosDeEjemplo=${SEMBRAR_DATOS:-true}
+      - Auth__RequerirConfirmacionEmail=${REQUERIR_CONFIRMACION_EMAIL:-false}
+      - FrontendUrl=${FRONTEND_URL:-http://localhost:5000}
+    ports:
+      - "5000:8080"
+    depends_on:
+      - mongodb
+    networks:
+      - glam-network
+    restart: unless-stopped
+
+networks:
+  glam-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:

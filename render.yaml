@@ -1,0 +1,42 @@
+# =============================================
+# Render Blueprint — deploy de Glam (front + API en un solo servicio)
+# Render → New → Blueprint → elegir este repositorio.
+# Al crear el servicio pide los valores marcados con sync: false.
+# =============================================
+services:
+  - type: web
+    name: glam
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Cadena de conexión de MongoDB Atlas (mongodb+srv://...)
+      - key: ConnectionStrings__MongoDb
+        sync: false
+      - key: MongoDb__DatabaseName
+        value: GlamDB
+      # Clave para firmar los JWT (Render la genera aleatoria)
+      - key: JwtSettings__Secret
+        generateValue: true
+      - key: JwtSettings__Issuer
+        value: GlamAPI
+      - key: JwtSettings__Audience
+        value: GlamClientes
+      # URL pública del servicio (ej: https://glam.onrender.com)
+      - key: FrontendUrl
+        sync: false
+      # Carga productos, categorías, cursos y usuarios de prueba si la base está vacía
+      - key: SembrarDatosDeEjemplo
+        value: "true"
+      - key: Auth__RequerirConfirmacionEmail
+        value: "false"
+      # Opcionales
+      - key: Google__ClientId
+        sync: false
+      - key: MercadoPago__AccessToken
+        sync: false
+      - key: SendGrid__ApiKey
+        sync: false

@@ -1,0 +1,39 @@
+# ── Secretos: NUNCA al repositorio ───────────
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+**/appsettings.Production.json
+*.pfx
+*.p12
+
+# ── Dependencias y builds ────────────────────
+node_modules/
+dist/
+build/
+bin/
+obj/
+publish/
+out/
+coverage/
+
+# ── IDE / SO ─────────────────────────────────
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# ── Imágenes subidas en ejecución (las de ejemplo sí se versionan) ──
+glam-api/Glam.API/wwwroot/imagenes/productos/*
+!glam-api/Glam.API/wwwroot/imagenes/productos/.gitkeep
+
+# ── Build del frontend copiado a la API (lo hace el Dockerfile) ──
+glam-api/Glam.API/wwwroot/index.html
+glam-api/Glam.API/wwwroot/assets/
+
+# ── App mobile (no forma parte del TP) ──
+glam-mobile/

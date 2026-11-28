@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SDK oficial de Mercado Pago para .NET -->
+    <!-- Verificar la versión más reciente en: https://www.nuget.org/packages/mercadopago-sdk -->
+    <PackageReference Include="mercadopago-sdk" Version="2.4.0" />
+    <PackageReference Include="SendGrid" Version="9.29.3" />
+    <!-- IConfiguration / IOptions (antes llegaban de forma transitiva a través de EF Core) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Glam.Data\Glam.Data.csproj" />
+  </ItemGroup>
+
+</Project>

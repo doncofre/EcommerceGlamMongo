@@ -1,0 +1,14 @@
+# ── Dependencias (se reinstalan en el build) ──
+node_modules/
+
+# ── Build output (se regenera en el build) ───
+dist/
+
+# ── Variables de entorno locales ─────────────
+.env.local
+.env.development
+.env.development.local
+
+# ── Git ───────────────────────────────────────
+.git/
+.gitignore

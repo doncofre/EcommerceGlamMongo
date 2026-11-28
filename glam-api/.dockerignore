@@ -1,0 +1,25 @@
+# ── Build artifacts ──────────────────────────
+**/bin/
+**/obj/
+
+# ── Visual Studio ─────────────────────────────
+.vs/
+*.user
+*.suo
+
+# ── Credenciales de desarrollo ────────────────
+# MUY IMPORTANTE: nunca incluir appsettings.Development.json en la imagen.
+# Tiene contraseñas de base de datos, claves JWT, etc.
+# En producción esas variables vienen de las variables de entorno del servidor.
+**/appsettings.Development.json
+
+# ── Tests (no van en la imagen de producción) ─
+**/Glam.Tests/
+
+# ── Archivos de IDE ───────────────────────────
+.idea/
+*.DotSettings
+
+# ── Git ───────────────────────────────────────
+.git/
+.gitignore

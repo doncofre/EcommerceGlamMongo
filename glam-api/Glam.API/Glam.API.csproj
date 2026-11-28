@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Swagger para documentación de la API -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Glam.Services\Glam.Services.csproj" />
+    <ProjectReference Include="..\Glam.Security\Glam.Security.csproj" />
+    <ProjectReference Include="..\Glam.Data\Glam.Data.csproj" />
+  </ItemGroup>
+
+</Project>

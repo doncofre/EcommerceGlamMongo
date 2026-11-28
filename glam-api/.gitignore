@@ -1,0 +1,42 @@
+## Archivos generados por Visual Studio y .NET
+
+# Carpetas de build
+bin/
+obj/
+
+# Archivos de usuario de Visual Studio
+*.user
+*.suo
+.vs/
+
+# Migraciones generadas (no ignorar, son necesarias para el deploy)
+# Glam.Data/Migrations/
+
+# Archivos de configuración sensibles (nunca subir al repo)
+# Estos archivos contienen contraseñas, tokens y claves secretas reales.
+# Usá appsettings.Development.example.json como referencia para configurar tu entorno local.
+appsettings.Development.json
+appsettings.Production.json
+.env
+*.pfx
+*.p12
+
+# Carpetas de publicación
+publish/
+out/
+
+# Archivos de cobertura de tests
+coverage/
+*.coverage
+*.coveragexml
+
+# Caché de NuGet
+*.nupkg
+.nuget/
+
+# Archivos de Docker generados
+docker-compose.override.yml.bak
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

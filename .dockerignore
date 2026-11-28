@@ -1,0 +1,12 @@
+**/node_modules/
+**/dist/
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/.git/
+**/.env
+**/appsettings.Development.json
+**/appsettings.Production.json
+glam-api/Glam.Tests/
+glam-mobile/

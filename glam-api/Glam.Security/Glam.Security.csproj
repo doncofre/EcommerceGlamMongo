@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Referencia a Glam.Data para poder usar las entidades (Usuario, etc.) -->
+    <ProjectReference Include="..\Glam.Data\Glam.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- JWT Bearer para autenticación -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <!-- BCrypt para el hash de contraseñas -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Necesario para acceder a tipos de ASP.NET Core (HttpContext, IMiddleware, etc.) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>
