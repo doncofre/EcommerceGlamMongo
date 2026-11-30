@@ -49,7 +49,7 @@ public class ProductosController : ControllerBase
     /// <response code="200">Página de productos.</response>
     /// <response code="400">Parámetros de paginación inválidos.</response>
     [HttpGet]
-    [ProducesResponseType(typeof(PaginaProductosResponse<ProductoListadoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PaginaApiResponse<ProductoListadoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetTodos(
         [FromQuery] string? busqueda,

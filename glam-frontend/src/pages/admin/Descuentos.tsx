@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useConfirmacion } from '../../hooks/useConfirmacion'
 import { Plus, Trash2, Tag, CreditCard, Users, LayoutGrid, Globe } from 'lucide-react'
 import {
-  getDescuentos, crearDescuento, eliminarDescuento,
+  getDescuentosPaginados, crearDescuento, eliminarDescuento,
   getCupones, crearCupon, eliminarCupon,
   type CrearCuponRequest,
 } from '../../api/descuentos.api'
@@ -17,6 +17,7 @@ import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { Spinner } from '../../components/ui/Spinner'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
+import { Paginacion } from '../../components/ui/Paginacion'
 import { formatearFecha } from '../../helpers/formato.helpers'
 
 // =============================================
@@ -63,9 +64,15 @@ const IconoTipo = ({ tipo }: { tipo: number }) => {
   return <Tag className="w-3.5 h-3.5" />
 }
 
+/** Descuentos por página en la tabla del admin */
+const LIMITE_POR_PAGINA = 10
+
 export function AdminDescuentos() {
   const { confirmar, modalConfirmacion } = useConfirmacion()
   const [descuentos, setDescuentos] = useState<Descuento[]>([])
+  const [pagina, setPagina] = useState(1)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [totalDescuentos, setTotalDescuentos] = useState(0)
   const [cupones, setCupones] = useState<Cupon[]>([])
   const [categorias, setCategorias] = useState<Array<{ id: number; nombre: string; nivel: number }>>([])
   const [metodosPago, setMetodosPago] = useState<MetodoPago[]>([])
@@ -85,11 +92,18 @@ export function AdminDescuentos() {
 
   const [guardando, setGuardando] = useState(false)
 
-  const cargar = async () => {
+  const cargar = async (paginaPedida = pagina) => {
     setCargando(true)
     try {
-      const [d, c] = await Promise.all([getDescuentos(), getCupones()])
-      setDescuentos(d)
+      const [d, c] = await Promise.all([getDescuentosPaginados(paginaPedida, LIMITE_POR_PAGINA), getCupones()])
+      // Si la página quedó vacía (por ejemplo, tras eliminar el último descuento), volver a la anterior
+      if (d.items.length === 0 && paginaPedida > 1) {
+        setPagina(paginaPedida - 1)
+        return
+      }
+      setDescuentos(d.items)
+      setTotalPaginas(d.totalPaginas)
+      setTotalDescuentos(d.totalItems)
       setCupones(c)
     } catch {
       setError('No se pudo cargar la información.')
@@ -98,8 +112,10 @@ export function AdminDescuentos() {
     }
   }
 
+  // Recargar la lista cada vez que cambia la página
+  useEffect(() => { cargar(pagina) }, [pagina])
+
   useEffect(() => {
-    cargar()
     // Cargar opciones para los selectores del modal
     getCategorias().then((cats) => setCategorias(aplanarCategorias(cats)))
     getMetodosPago().then(setMetodosPago)
@@ -169,7 +185,7 @@ export function AdminDescuentos() {
     if (!ok) return
     try {
       await eliminarDescuento(id)
-      setDescuentos((prev) => prev.filter((d) => d.id !== id))
+      await cargar()
     } catch {
       setError('No se pudo eliminar el descuento.')
     }
@@ -314,6 +330,13 @@ export function AdminDescuentos() {
             </tbody>
           </table>
         </div>
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          totalItems={totalDescuentos}
+          onCambiar={setPagina}
+          className="mt-3"
+        />
       </div>
 
       {/* ── CUPONES ── */}

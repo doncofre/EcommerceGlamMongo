@@ -1,5 +1,6 @@
 import { api } from './axiosConfig'
 import type { Producto, ProductoListado, CrearProductoRequest, Categoria } from '../types/producto.types'
+import type { PaginaApi } from '../types/paginacion.types'
 
 // =============================================
 // PRODUCTOS API
@@ -46,6 +47,12 @@ export const getProducto = async (id: number): Promise<Producto> => {
 // Obtener todas las categorías (árbol).
 export const getCategorias = async (): Promise<Categoria[]> => {
   const response = await api.get<Categoria[]>('/categorias')
+  return response.data
+}
+
+// Obtener una página de categorías raíz (cada una con sus subcategorías).
+export const getCategoriasPaginadas = async (page: number, limit: number): Promise<PaginaApi<Categoria>> => {
+  const response = await api.get<PaginaApi<Categoria>>('/categorias', { params: { page, limit } })
   return response.data
 }
 

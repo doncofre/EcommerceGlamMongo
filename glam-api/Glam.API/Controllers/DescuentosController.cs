@@ -2,6 +2,7 @@ using Glam.Services.DTOs.Descuentos;
 using Glam.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Glam.API.Helpers;
 using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
@@ -56,15 +57,33 @@ public class DescuentosController : ControllerBase
 
     // --- Gestión de descuentos (solo admin) ---
 
-    /// <summary>Lista los descuentos activos (solo admin).</summary>
-    /// <response code="200">Descuentos.</response>
+    /// <summary>Lista los descuentos activos, con paginación opcional (solo admin).</summary>
+    /// <remarks>
+    /// - Sin `page` ni `limit`: devuelve todos (array).
+    /// - Con `page` y/o `limit`: devuelve `{ items, totalItems, pagina, porPagina, totalPaginas, page, limit, total, totalPages }`,
+    ///   del más nuevo al más antiguo.
+    ///
+    /// Ejemplo:
+    ///
+    ///     GET /api/descuentos?page=1&amp;limit=10
+    /// </remarks>
+    /// <param name="page">Página (desde 1). Default 1 si se envía limit.</param>
+    /// <param name="limit">Descuentos por página (1 a 100). Default 10 si se envía page.</param>
+    /// <response code="200">Lista completa (array) o página de descuentos.</response>
+    /// <response code="400">Parámetros de paginación inválidos.</response>
     [HttpGet]
     [Authorize(Policy = "SoloAdmin")]
-    [ProducesResponseType(typeof(IEnumerable<DescuentoDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTodos()
+    [ProducesResponseType(typeof(PaginaApiResponse<DescuentoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetTodos([FromQuery] int? page, [FromQuery] int? limit)
     {
         var descuentos = await _descuentoService.GetTodosAsync();
-        return Ok(descuentos);
+        if (page == null && limit == null) return Ok(descuentos);
+
+        var error = Paginacion.Validar(page ?? 1, limit ?? 10);
+        if (error != null) return BadRequest(new { exito = false, mensaje = error });
+
+        return Ok(Paginacion.Paginar(descuentos.OrderByDescending(d => d.Id), page ?? 1, limit ?? 10));
     }
 
     /// <summary>Obtiene un descuento por Id (solo admin).</summary>

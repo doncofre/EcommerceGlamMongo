@@ -1,5 +1,6 @@
 import { api } from './axiosConfig'
 import type { ResultadoDescuento, Cupon, Descuento, CrearDescuentoRequest } from '../types/descuento.types'
+import type { PaginaApi } from '../types/paginacion.types'
 
 // =============================================
 // DESCUENTOS API
@@ -37,6 +38,12 @@ export const validarCupon = async (codigo: string): Promise<Cupon | null> => {
 
 export const getDescuentos = async (): Promise<Descuento[]> => {
   const response = await api.get<Descuento[]>('/descuentos')
+  return response.data
+}
+
+// Obtener una página de descuentos (del más nuevo al más antiguo).
+export const getDescuentosPaginados = async (page: number, limit: number): Promise<PaginaApi<Descuento>> => {
+  const response = await api.get<PaginaApi<Descuento>>('/descuentos', { params: { page, limit } })
   return response.data
 }
 

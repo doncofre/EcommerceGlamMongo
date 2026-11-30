@@ -47,8 +47,8 @@ public class PaginaResponse<T>
     public int TotalPaginas { get; set; }
 }
 
-/// <summary>Página de productos. Incluye los alias en inglés page / limit / total / totalPages.</summary>
-public class PaginaProductosResponse<T> : PaginaResponse<T>
+/// <summary>Página de resultados de ?page=&limit=. Incluye los alias en inglés page / limit / total / totalPages.</summary>
+public class PaginaApiResponse<T> : PaginaResponse<T>
 {
     /// <example>1</example>
     public int Page { get; set; }

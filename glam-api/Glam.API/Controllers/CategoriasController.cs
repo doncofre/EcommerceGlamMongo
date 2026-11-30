@@ -2,6 +2,7 @@ using Glam.Services.DTOs.Productos;
 using Glam.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Glam.API.Helpers;
 using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
@@ -22,17 +23,34 @@ public class CategoriasController : ControllerBase
         _categoriaService = categoriaService;
     }
 
-    /// <summary>Lista las categorías activas en forma de árbol.</summary>
+    /// <summary>Lista las categorías activas en forma de árbol, con paginación opcional.</summary>
     /// <remarks>
     /// Cada categoría trae sus `subcategorias` (anidadas a cualquier profundidad).
+    ///
+    /// - Sin `page` ni `limit`: devuelve el árbol completo (array).
+    /// - Con `page` y/o `limit`: pagina las categorías raíz (cada una con sus subcategorías) y devuelve
+    ///   `{ items, totalItems, pagina, porPagina, totalPaginas, page, limit, total, totalPages }`.
+    ///
+    /// Ejemplo:
+    ///
+    ///     GET /api/categorias?page=1&amp;limit=5
     /// </remarks>
-    /// <response code="200">Árbol de categorías.</response>
+    /// <param name="page">Página (desde 1). Default 1 si se envía limit.</param>
+    /// <param name="limit">Categorías raíz por página (1 a 100). Default 10 si se envía page.</param>
+    /// <response code="200">Árbol completo (array) o página de categorías raíz.</response>
+    /// <response code="400">Parámetros de paginación inválidos.</response>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<CategoriaDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTodas()
+    [ProducesResponseType(typeof(PaginaApiResponse<CategoriaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetTodas([FromQuery] int? page, [FromQuery] int? limit)
     {
         var categorias = await _categoriaService.GetTodasAsync();
-        return Ok(categorias);
+        if (page == null && limit == null) return Ok(categorias);
+
+        var error = Paginacion.Validar(page ?? 1, limit ?? 10);
+        if (error != null) return BadRequest(new { exito = false, mensaje = error });
+
+        return Ok(Paginacion.Paginar(categorias, page ?? 1, limit ?? 10));
     }
 
     /// <summary>Obtiene una categoría por Id.</summary>
