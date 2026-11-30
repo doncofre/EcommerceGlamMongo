@@ -7,6 +7,7 @@ import { useCarrito } from '../../hooks/useCarrito'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
+import { Paginacion } from '../../components/ui/Paginacion'
 import { formatearPrecio } from '../../helpers/formato.helpers'
 import { SelectorCategoria } from '../../components/ui/SelectorCategoria'
 
@@ -229,29 +230,12 @@ export function Catalogo() {
           )}
 
           {/* Paginación */}
-          {pagina.totalPaginas > 1 && (
-            <div className="flex justify-center gap-2 mt-8">
-              <Button
-                variante="secondary"
-                tamaño="sm"
-                disabled={paginaActual === 1}
-                onClick={() => setPaginaActual((p) => p - 1)}
-              >
-                ← Anterior
-              </Button>
-              <span className="flex items-center text-sm text-gray-600 px-3">
-                {paginaActual} / {pagina.totalPaginas}
-              </span>
-              <Button
-                variante="secondary"
-                tamaño="sm"
-                disabled={paginaActual === pagina.totalPaginas}
-                onClick={() => setPaginaActual((p) => p + 1)}
-              >
-                Siguiente →
-              </Button>
-            </div>
-          )}
+          <Paginacion
+            pagina={paginaActual}
+            totalPaginas={pagina.totalPaginas}
+            onCambiar={(p) => { setPaginaActual(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+            className="mt-8"
+          />
         </>
       )}
     </div>

@@ -12,6 +12,7 @@ import {
   type GastosResumen,
 } from '../../api/reportes.api'
 import { Spinner } from '../../components/ui/Spinner'
+import { Paginacion } from '../../components/ui/Paginacion'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
 import { Button } from '../../components/ui/Button'
 import { formatearPrecio } from '../../helpers/formato.helpers'
@@ -287,17 +288,7 @@ export function AdminReportes() {
             </table>
           </div>
           {/* Paginación */}
-          {ranking.totalPaginas > 1 && (
-            <div className="flex justify-center gap-2">
-              <Button variante="secondary" tamaño="sm" disabled={paginaClientes === 1}
-                onClick={() => setPaginaClientes((p) => p - 1)}>← Anterior</Button>
-              <span className="flex items-center text-sm text-gray-500 px-3">
-                {paginaClientes} / {ranking.totalPaginas}
-              </span>
-              <Button variante="secondary" tamaño="sm" disabled={paginaClientes === ranking.totalPaginas}
-                onClick={() => setPaginaClientes((p) => p + 1)}>Siguiente →</Button>
-            </div>
-          )}
+          <Paginacion pagina={paginaClientes} totalPaginas={ranking.totalPaginas} onCambiar={setPaginaClientes} />
         </div>
       )}
 
