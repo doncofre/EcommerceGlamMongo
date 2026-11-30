@@ -21,6 +21,7 @@ import { Privacidad } from './pages/public/Privacidad'
 // Páginas de cliente (requieren sesión)
 import { Carrito } from './pages/cliente/Carrito'
 import { Checkout } from './pages/cliente/Checkout'
+import { ResultadoPago } from './pages/cliente/ResultadoPago'
 import { MiCuenta } from './pages/cliente/MiCuenta'
 import { MisPedidos } from './pages/cliente/MisPedidos'
 import { DetallePedido } from './pages/cliente/DetallePedido'
@@ -74,6 +75,7 @@ export default function App() {
               {/* RutaProtegida redirige al login si no hay sesión */}
               <Route element={<RutaProtegida />}>
                 <Route path="/checkout" element={<Checkout />} />
+                <Route path="/pago/:resultado" element={<ResultadoPago />} />
                 <Route path="/mi-cuenta" element={<MiCuenta />} />
                 <Route path="/mis-pedidos" element={<MisPedidos />} />
                 <Route path="/mis-pedidos/:id" element={<DetallePedido />} />

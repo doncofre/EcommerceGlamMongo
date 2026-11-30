@@ -115,3 +115,16 @@ export const crearPreferenciaMercadoPago = async (ventaId: number): Promise<{ ur
   const response = await api.post<{ urlPago: string }>(`/pagos/mercadopago/preferencia/${ventaId}`)
   return response.data
 }
+
+export type EstadoPagoMercadoPago = 'approved' | 'pending' | 'rejected'
+
+// Confirmar el resultado de un pago al volver de MercadoPago.
+// El backend consulta el pago en MercadoPago y actualiza la venta.
+export const confirmarPagoMercadoPago = async (
+  paymentId: string
+): Promise<{ ventaId: number; estado: EstadoPagoMercadoPago }> => {
+  const response = await api.post<{ ventaId: number; estado: EstadoPagoMercadoPago }>(
+    `/pagos/mercadopago/confirmar/${encodeURIComponent(paymentId)}`
+  )
+  return response.data
+}
