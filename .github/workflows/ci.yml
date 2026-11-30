@@ -56,3 +56,24 @@ jobs:
           if [ -n "$(git log --all --format=%H -- '*.env' '**/.env' '**/appsettings.Development.json' '**/appsettings.Production.json')" ]; then
             echo "::error::Hay archivos de secretos en el historial"; exit 1
           fi
+
+  # Deploy al VPS de DonWeb: solo en push a main y si pasaron build y tests
+  deploy:
+    name: Deploy VPS
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            set -e
+            cd /app/glam-mongo
+            git pull --ff-only
+            docker compose -f docker-compose.vps.yml up -d --build
+            docker image prune -f
