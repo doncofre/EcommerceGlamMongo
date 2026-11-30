@@ -31,12 +31,12 @@ public static class DataSeeder
         if (await db.Categorias.AnyAsync()) return;
 
         // Categorías raíz
-        var esmaltes  = new Categoria { Nombre = "Esmaltes y Lacas" };
-        var maquillaje = new Categoria { Nombre = "Maquillaje" };
-        var cuidadoUñas = new Categoria { Nombre = "Cuidado de Uñas" };
-        var accesorios = new Categoria { Nombre = "Accesorios Manicura" };
-        var decoracion = new Categoria { Nombre = "Decoración de Uñas" };
-        var cuidadoFacial = new Categoria { Nombre = "Cuidado Facial" };
+        var esmaltes  = new Categoria { Nombre = "Esmaltes y Lacas", Descripcion = "Esmaltes clásicos, semipermanentes y lacas para uñas." };
+        var maquillaje = new Categoria { Nombre = "Maquillaje", Descripcion = "Bases, labiales, sombras y productos de maquillaje." };
+        var cuidadoUñas = new Categoria { Nombre = "Cuidado de Uñas", Descripcion = "Tratamientos, aceites y fortalecedores para uñas y cutículas." };
+        var accesorios = new Categoria { Nombre = "Accesorios Manicura", Descripcion = "Limas, pinceles, alicates y herramientas de manicura." };
+        var decoracion = new Categoria { Nombre = "Decoración de Uñas", Descripcion = "Strass, stickers, glitter y accesorios de nail art." };
+        var cuidadoFacial = new Categoria { Nombre = "Cuidado Facial", Descripcion = "Cremas, limpiadores y productos para el cuidado de la piel." };
 
         db.Categorias.AddRange(esmaltes, maquillaje, cuidadoUñas, accesorios, decoracion, cuidadoFacial);
         await db.SaveChangesAsync();

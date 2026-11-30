@@ -9,7 +9,9 @@ public class DescuentoDto
     public decimal Porcentaje { get; set; }
     public int TipoDescuentoId { get; set; }
     public string TipoDescuento { get; set; } = null!;
+    public int? CategoriaId { get; set; }
     public string? Categoria { get; set; }
+    public int? TipoUsuarioId { get; set; }
     public string? TipoUsuario { get; set; }
     public string? MetodoPago { get; set; }
     public int? MetodoPagoId { get; set; }

@@ -32,6 +32,10 @@ services:
       - JwtSettings__Issuer=${JWT_ISSUER}
       - JwtSettings__Audience=${JWT_AUDIENCE}
       - MercadoPago__AccessToken=${MP_ACCESS_TOKEN}
+      - MercadoPago__Sandbox=${MP_SANDBOX:-true}
+      - SendGrid__ApiKey=${SENDGRID_API_KEY}
+      - SendGrid__FromEmail=${SENDGRID_FROM_EMAIL}
+      - SendGrid__FromName=${SENDGRID_FROM_NAME:-GLAM Rosario}
       - Google__ClientId=${GOOGLE_CLIENT_ID}
       - SembrarDatosDeEjemplo=${SEMBRAR_DATOS:-true}
       - Auth__RequerirConfirmacionEmail=${REQUERIR_CONFIRMACION_EMAIL:-false}

@@ -12,6 +12,9 @@ import { Spinner } from '../../components/ui/Spinner'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
 import { Paginacion } from '../../components/ui/Paginacion'
 
+/** Máximo de caracteres de la descripción (igual que el backend) */
+const MAX_DESCRIPCION = 500
+
 /** Categorías raíz por página en el árbol del admin */
 const LIMITE_POR_PAGINA = 5
 
@@ -39,7 +42,7 @@ function aplanarCategorias(cats: Categoria[], nivel = 0): Array<Categoria & { ni
 interface FormProps {
   categorias: Categoria[]
   editando: Categoria | null
-  onGuardar: (nombre: string, padreId?: number) => Promise<void>
+  onGuardar: (nombre: string, descripcion: string, padreId?: number) => Promise<void>
   onCancelar: () => void
   guardando: boolean
   error: string
@@ -47,12 +50,16 @@ interface FormProps {
 
 function FormCategoria({ categorias, editando, onGuardar, onCancelar, guardando, error }: FormProps) {
   const [nombre, setNombre] = useState(editando?.nombre ?? '')
+  const [descripcion, setDescripcion] = useState(editando?.descripcion ?? '')
   const [padreId, setPadreId] = useState<number | ''>(editando?.categoriaPadreId ?? '')
+  const [errorValidacion, setErrorValidacion] = useState('')
 
   // Al cambiar el item editado, sincronizar el formulario
   useEffect(() => {
     setNombre(editando?.nombre ?? '')
+    setDescripcion(editando?.descripcion ?? '')
     setPadreId(editando?.categoriaPadreId ?? '')
+    setErrorValidacion('')
   }, [editando])
 
   const planas = aplanarCategorias(categorias)
@@ -70,13 +77,22 @@ function FormCategoria({ categorias, editando, onGuardar, onCancelar, guardando,
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!nombre.trim()) return
-    await onGuardar(nombre.trim(), padreId !== '' ? Number(padreId) : undefined)
+    const nombreLimpio = nombre.trim()
+    if (nombreLimpio.length < 2 || nombreLimpio.length > 100) {
+      setErrorValidacion('El nombre debe tener entre 2 y 100 caracteres.')
+      return
+    }
+    if (descripcion.trim().length > MAX_DESCRIPCION) {
+      setErrorValidacion(`La descripción no puede superar los ${MAX_DESCRIPCION} caracteres.`)
+      return
+    }
+    setErrorValidacion('')
+    await onGuardar(nombreLimpio, descripcion.trim(), padreId !== '' ? Number(padreId) : undefined)
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && <AlertaMensaje tipo="error">{error}</AlertaMensaje>}
+      {(errorValidacion || error) && <AlertaMensaje tipo="error">{errorValidacion || error}</AlertaMensaje>}
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -91,6 +107,20 @@ function FormCategoria({ categorias, editando, onGuardar, onCancelar, guardando,
           autoFocus
           required
         />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Descripción <span className="text-gray-400 font-normal">(opcional, solo la ven los administradores)</span>
+        </label>
+        <textarea
+          value={descripcion}
+          onChange={(e) => setDescripcion(e.target.value)}
+          placeholder="Ej: Productos para el cuidado y fortalecimiento de uñas."
+          className="input w-full h-20 resize-none"
+          maxLength={MAX_DESCRIPCION}
+        />
+        <p className="text-xs text-gray-400 mt-1 text-right">{descripcion.length}/{MAX_DESCRIPCION}</p>
       </div>
 
       <div>
@@ -172,8 +202,13 @@ function NodoCategoria({ categoria, expandidos, onToggle, onEditar, onEliminar, 
             : <Folder className="w-4 h-4" />}
         </span>
 
-        {/* Nombre */}
-        <span className="flex-1 text-sm text-gray-800 font-medium">{categoria.nombre}</span>
+        {/* Nombre y descripción */}
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm text-gray-800 font-medium">{categoria.nombre}</span>
+          {categoria.descripcion && (
+            <span className="block text-xs text-gray-400 truncate">{categoria.descripcion}</span>
+          )}
+        </span>
 
         {/* Badge subcategorías */}
         {tieneHijos && (
@@ -302,15 +337,15 @@ export function AdminCategorias() {
     setTimeout(() => setExito(''), 3000)
   }
 
-  const handleGuardar = async (nombre: string, padreId?: number) => {
+  const handleGuardar = async (nombre: string, descripcion: string, padreId?: number) => {
     setGuardando(true)
     setErrorForm('')
     try {
       if (editando) {
-        await actualizarCategoria(editando.id, nombre)
+        await actualizarCategoria(editando.id, nombre, descripcion)
         mostrarExito('Categoría actualizada correctamente.')
       } else {
-        await crearCategoria({ nombre, categoriaPadreId: padreId })
+        await crearCategoria({ nombre, descripcion: descripcion || undefined, categoriaPadreId: padreId })
         mostrarExito('Categoría creada correctamente.')
       }
       cerrarForm()

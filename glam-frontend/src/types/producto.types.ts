@@ -60,6 +60,8 @@ export interface CrearProductoRequest {
 export interface Categoria {
   id: number
   nombre: string
+  /** Descripción interna: el backend solo la envía a usuarios admin */
+  descripcion?: string
   categoriaPadreId?: number
   subcategorias?: Categoria[]
   activo: boolean

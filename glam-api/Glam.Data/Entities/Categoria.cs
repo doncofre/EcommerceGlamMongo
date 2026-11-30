@@ -10,6 +10,9 @@ public class Categoria
     public int Id { get; set; }
     public string Nombre { get; set; } = null!;
 
+    /// <summary>Descripción interna, de uso administrativo (no se muestra en la tienda).</summary>
+    public string? Descripcion { get; set; }
+
     /// <summary>
     /// Si es null, es una categoría raíz (no tiene padre).
     /// </summary>

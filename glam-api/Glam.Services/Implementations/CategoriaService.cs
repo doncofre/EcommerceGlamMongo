@@ -33,6 +33,7 @@ public class CategoriaService : ICategoriaService
         var categoria = new Categoria
         {
             Nombre = dto.Nombre.Trim(),
+            Descripcion = Limpiar(dto.Descripcion),
             CategoriaPadreId = dto.CategoriaPadreId,
             Activo = true
         };
@@ -43,12 +44,13 @@ public class CategoriaService : ICategoriaService
         return Mapear(categoria);
     }
 
-    public async Task<CategoriaDto> ActualizarAsync(int id, string nombre)
+    public async Task<CategoriaDto> ActualizarAsync(int id, string nombre, string? descripcion)
     {
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(id)
             ?? throw new NotFoundException("Categoría", id);
 
         categoria.Nombre = nombre.Trim();
+        categoria.Descripcion = Limpiar(descripcion);
         _unitOfWork.Categorias.Update(categoria);
         await _unitOfWork.SaveChangesAsync();
 
@@ -73,10 +75,15 @@ public class CategoriaService : ICategoriaService
     }
 
     // Mapeo manual de entidad a DTO (recursivo para subcategorías)
+    /// <summary>Texto vacío o solo espacios se guarda como null.</summary>
+    private static string? Limpiar(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
     private static CategoriaDto Mapear(Categoria c) => new()
     {
         Id = c.Id,
         Nombre = c.Nombre,
+        Descripcion = c.Descripcion,
         CategoriaPadreId = c.CategoriaPadreId,
         Activo = c.Activo,
         Subcategorias = c.Subcategorias.Select(Mapear).ToList()

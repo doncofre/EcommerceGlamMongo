@@ -26,7 +26,7 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 | Modelo | Atributos principales (tipos) |
 |---|---|
 | **Producto** | `nombre` (string), `marca` (string), `precioVenta` (decimal), `costo` (decimal), `stock` (int), `activo` (bool), `fechaCreacion` (DateTime), `categoriaId` (int) |
-| **Categoría** | `nombre` (string), `categoriaPadreId` (int, opcional: subcategorías), `activo` (bool), `subcategorias` (array, en las respuestas) |
+| **Categoría** | `nombre` (string), `descripcion` (string, interna: solo la ve el admin), `categoriaPadreId` (int, opcional: subcategorías), `activo` (bool) |
 | **Descuento** | `descripcion` (string), `porcentaje` (decimal), `tipoDescuentoId` (int), `fechaInicio` / `fechaFin` (DateTime), `activo` (bool) |
 
 ---
@@ -144,6 +144,8 @@ Ver [`glam-api/.env.example`](glam-api/.env.example) y [`glam-frontend/.env.exam
 | `Auth__RequerirConfirmacionEmail` | `true` exige confirmar el email (requiere SendGrid) | |
 | `Google__ClientId` | Client ID de OAuth para login con Google | |
 | `SendGrid__ApiKey` | API key de SendGrid (emails) | |
+| `SendGrid__FromEmail` / `SendGrid__FromName` | Remitente verificado en SendGrid y nombre que se muestra | |
+| `MercadoPago__Sandbox` | `true` usa el checkout de prueba de Mercado Pago | |
 | `MercadoPago__AccessToken` | Token de Mercado Pago (pagos online) | |
 
 | Variable (Frontend) | Descripción |

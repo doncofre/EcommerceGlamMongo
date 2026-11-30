@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useConfirmacion } from '../../hooks/useConfirmacion'
-import { Plus, Trash2, Tag, CreditCard, Users, LayoutGrid, Globe } from 'lucide-react'
+import { Plus, Pencil, Trash2, Tag, CreditCard, Users, LayoutGrid, Globe } from 'lucide-react'
 import {
-  getDescuentosPaginados, crearDescuento, eliminarDescuento,
+  getDescuentosPaginados, crearDescuento, actualizarDescuento, eliminarDescuento,
   getCupones, crearCupon, eliminarCupon,
   type CrearCuponRequest,
 } from '../../api/descuentos.api'
@@ -83,6 +83,8 @@ export function AdminDescuentos() {
   const [modalDescuento, setModalDescuento] = useState(false)
   const [formDesc, setFormDesc] = useState<CrearDescuentoRequest>(FORM_VACIO)
   const [fechaFinDesc, setFechaFinDesc] = useState('')
+  // Descuento que se está editando (null = creando uno nuevo)
+  const [editandoDesc, setEditandoDesc] = useState<Descuento | null>(null)
 
   // Modal cupón
   const [modalCupon, setModalCupon] = useState(false)
@@ -132,7 +134,36 @@ export function AdminDescuentos() {
     }))
   }
 
-  const handleCrearDesc = async () => {
+  const abrirNuevoDesc = () => {
+    setEditandoDesc(null)
+    setFormDesc(FORM_VACIO)
+    setFechaFinDesc('')
+    setModalDescuento(true)
+  }
+
+  const abrirEditarDesc = (d: Descuento) => {
+    setEditandoDesc(d)
+    setFormDesc({
+      descripcion: d.descripcion,
+      porcentaje: d.porcentaje,
+      tipoDescuentoId: d.tipoDescuentoId,
+      categoriaId: d.categoriaId,
+      tipoUsuarioId: d.tipoUsuarioId,
+      metodoPagoId: d.metodoPagoId,
+      fechaInicio: d.fechaInicio,
+    })
+    // El input date espera "AAAA-MM-DD"
+    setFechaFinDesc(d.fechaFin ? d.fechaFin.slice(0, 10) : '')
+    setError('')
+    setModalDescuento(true)
+  }
+
+  const cerrarModalDesc = () => {
+    setModalDescuento(false)
+    setEditandoDesc(null)
+  }
+
+  const handleGuardarDesc = async () => {
     if (!formDesc.descripcion || formDesc.porcentaje <= 0) {
       setError('Completá descripción y porcentaje.')
       return
@@ -162,16 +193,15 @@ export function AdminDescuentos() {
     setGuardando(true)
     setError('')
     try {
-      await crearDescuento({
-        ...formDesc,
-        fechaFin: fechaFinDesc || undefined,
-      })
-      setModalDescuento(false)
+      const datos = { ...formDesc, fechaFin: fechaFinDesc || undefined }
+      if (editandoDesc) await actualizarDescuento(editandoDesc.id, datos)
+      else await crearDescuento(datos)
+      cerrarModalDesc()
       setFormDesc(FORM_VACIO)
       setFechaFinDesc('')
       await cargar()
     } catch {
-      setError('No se pudo crear el descuento.')
+      setError(editandoDesc ? 'No se pudo modificar el descuento.' : 'No se pudo crear el descuento.')
     } finally {
       setGuardando(false)
     }
@@ -279,7 +309,7 @@ export function AdminDescuentos() {
             <h2 className="text-lg font-semibold text-gray-800">Descuentos automáticos</h2>
             <p className="text-xs text-gray-400">Se aplican solos al detectar el contexto de la compra</p>
           </div>
-          <Button tamaño="sm" onClick={() => { setFormDesc(FORM_VACIO); setFechaFinDesc(''); setModalDescuento(true) }}>
+          <Button tamaño="sm" onClick={abrirNuevoDesc}>
             <Plus className="w-4 h-4" /> Nuevo descuento
           </Button>
         </div>
@@ -292,7 +322,7 @@ export function AdminDescuentos() {
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Aplica a</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Descuento</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Vence</th>
-                <th className="w-10 px-4 py-3" />
+                <th className="w-20 px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -310,13 +340,22 @@ export function AdminDescuentos() {
                     {d.fechaFin ? formatearFecha(d.fechaFin) : <span className="text-green-500">Sin vencimiento</span>}
                   </td>
                   <td className="px-4 py-3">
-                    <button
-                      onClick={() => handleEliminarDesc(d.id)}
-                      className="text-gray-300 hover:text-red-500 transition-colors"
-                      title="Eliminar"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => abrirEditarDesc(d)}
+                        className="text-gray-300 hover:text-blue-600 transition-colors"
+                        title="Editar"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleEliminarDesc(d.id)}
+                        className="text-gray-300 hover:text-red-500 transition-colors"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -410,8 +449,12 @@ export function AdminDescuentos() {
         </div>
       </div>
 
-      {/* ── MODAL NUEVO DESCUENTO ── */}
-      <Modal abierto={modalDescuento} onCerrar={() => setModalDescuento(false)} titulo="Nuevo descuento automático">
+      {/* ── MODAL NUEVO / EDITAR DESCUENTO ── */}
+      <Modal
+        abierto={modalDescuento}
+        onCerrar={cerrarModalDesc}
+        titulo={editandoDesc ? 'Editar descuento' : 'Nuevo descuento automático'}
+      >
         <div className="flex flex-col gap-4">
           <Input
             label="Descripción"
@@ -524,8 +567,10 @@ export function AdminDescuentos() {
           />
 
           <div className="flex gap-2 justify-end pt-1">
-            <Button variante="secondary" onClick={() => setModalDescuento(false)}>Cancelar</Button>
-            <Button onClick={handleCrearDesc} cargando={guardando}>Crear descuento</Button>
+            <Button variante="secondary" onClick={cerrarModalDesc}>Cancelar</Button>
+            <Button onClick={handleGuardarDesc} cargando={guardando}>
+              {editandoDesc ? 'Guardar cambios' : 'Crear descuento'}
+            </Button>
           </div>
         </div>
       </Modal>
