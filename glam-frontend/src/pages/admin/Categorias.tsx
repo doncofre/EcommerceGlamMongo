@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ChevronRight, ChevronDown, Plus, Pencil, Trash2, FolderOpen, Folder } from 'lucide-react'
 import {
   getCategorias,
+  getCategoriasPaginadas,
   crearCategoria,
   actualizarCategoria,
   eliminarCategoria,
@@ -9,6 +10,10 @@ import {
 import type { Categoria } from '../../types/producto.types'
 import { Spinner } from '../../components/ui/Spinner'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
+import { Paginacion } from '../../components/ui/Paginacion'
+
+/** Categorías raíz por página en el árbol del admin */
+const LIMITE_POR_PAGINA = 5
 
 // =============================================
 // ADMIN — GESTIÓN DE CATEGORÍAS
@@ -222,7 +227,12 @@ function NodoCategoria({ categoria, expandidos, onToggle, onEditar, onEliminar, 
 // PÁGINA PRINCIPAL
 // --------------------------------------------------
 export function AdminCategorias() {
+  // Árbol completo: para el selector de categoría padre y el contador total
   const [categorias, setCategorias] = useState<Categoria[]>([])
+  // Página actual de categorías raíz (cada una con sus subcategorías)
+  const [paginaCategorias, setPaginaCategorias] = useState<Categoria[]>([])
+  const [pagina, setPagina] = useState(1)
+  const [totalPaginas, setTotalPaginas] = useState(1)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [errorForm, setErrorForm] = useState('')
@@ -236,12 +246,22 @@ export function AdminCategorias() {
   const [confirmEliminar, setConfirmEliminar] = useState<Categoria | null>(null)
   const [eliminando, setEliminando] = useState(false)
 
-  const cargar = async () => {
+  const cargar = async (paginaPedida = pagina) => {
     try {
-      const data = await getCategorias()
-      setCategorias(data)
-      // Expandir todas las raíz al cargar
-      setExpandidos(new Set(data.map((c) => c.id)))
+      const [todas, resultado] = await Promise.all([
+        getCategorias(),
+        getCategoriasPaginadas(paginaPedida, LIMITE_POR_PAGINA),
+      ])
+      // Si la página quedó vacía (por ejemplo, tras eliminar la última categoría), volver a la anterior
+      if (resultado.items.length === 0 && paginaPedida > 1) {
+        setPagina(paginaPedida - 1)
+        return
+      }
+      setCategorias(todas)
+      setPaginaCategorias(resultado.items)
+      setTotalPaginas(resultado.totalPaginas)
+      // Expandir las raíz de la página al cargar
+      setExpandidos(new Set(resultado.items.map((c) => c.id)))
     } catch {
       setError('No se pudieron cargar las categorías.')
     } finally {
@@ -249,7 +269,7 @@ export function AdminCategorias() {
     }
   }
 
-  useEffect(() => { cargar() }, [])
+  useEffect(() => { cargar(pagina) }, [pagina])
 
   const toggleExpandido = (id: number) => {
     setExpandidos((prev) => {
@@ -353,7 +373,7 @@ export function AdminCategorias() {
             <div className="flex justify-center py-10">
               <Spinner tamaño="md" />
             </div>
-          ) : categorias.length === 0 ? (
+          ) : paginaCategorias.length === 0 ? (
             <div className="text-center py-12 text-gray-400">
               <Folder className="w-10 h-10 mx-auto mb-2 opacity-40" />
               <p className="text-sm">No hay categorías aún.</p>
@@ -363,7 +383,7 @@ export function AdminCategorias() {
             </div>
           ) : (
             <ul className="py-2">
-              {categorias.map((cat) => (
+              {paginaCategorias.map((cat) => (
                 <NodoCategoria
                   key={cat.id}
                   categoria={cat}
@@ -374,6 +394,15 @@ export function AdminCategorias() {
                 />
               ))}
             </ul>
+          )}
+          {!cargando && (
+            <Paginacion
+              pagina={pagina}
+              totalPaginas={totalPaginas}
+              totalItems={categorias.length}
+              onCambiar={setPagina}
+              className="px-4 py-3 border-t border-gray-100"
+            />
           )}
         </div>
 
