@@ -115,6 +115,7 @@ export const subirImagen = async (archivo: File): Promise<string> => {
 // Crear categoría (puede ser subcategoría si se pasa categoriaPadreId).
 export const crearCategoria = async (datos: {
   nombre: string
+  descripcion?: string
   categoriaPadreId?: number
 }): Promise<Categoria> => {
   const response = await api.post<Categoria>('/categorias', datos)
@@ -124,9 +125,10 @@ export const crearCategoria = async (datos: {
 // Actualizar nombre de categoría.
 export const actualizarCategoria = async (
   id: number,
-  nombre: string
+  nombre: string,
+  descripcion?: string
 ): Promise<Categoria> => {
-  const response = await api.put<Categoria>(`/categorias/${id}`, { nombre })
+  const response = await api.put<Categoria>(`/categorias/${id}`, { nombre, descripcion })
   return response.data
 }
 

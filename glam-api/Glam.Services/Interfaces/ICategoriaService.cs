@@ -14,7 +14,7 @@ public interface ICategoriaService
     Task<CategoriaDto> CrearAsync(CrearCategoriaDto dto);
 
     /// <summary>Actualiza el nombre de una categoría.</summary>
-    Task<CategoriaDto> ActualizarAsync(int id, string nombre);
+    Task<CategoriaDto> ActualizarAsync(int id, string nombre, string? descripcion);
 
     /// <summary>Elimina una categoría (solo si no tiene productos asociados).</summary>
     Task EliminarAsync(int id);

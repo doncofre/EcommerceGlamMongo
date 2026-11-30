@@ -53,6 +53,12 @@ export const crearDescuento = async (datos: CrearDescuentoRequest): Promise<Desc
   return response.data
 }
 
+// Modificar un descuento existente (PUT reemplaza todos los campos).
+export const actualizarDescuento = async (id: number, datos: CrearDescuentoRequest): Promise<Descuento> => {
+  const response = await api.put<Descuento>(`/descuentos/${id}`, datos)
+  return response.data
+}
+
 export const eliminarDescuento = async (id: number): Promise<void> => {
   await api.delete(`/descuentos/${id}`)
 }
