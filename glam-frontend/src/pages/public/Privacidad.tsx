@@ -37,8 +37,8 @@ export function Privacidad() {
       <div className="card p-5 sm:p-8">
         <Seccion titulo="1. Quiénes somos">
           <p>
-            Glam (Glam Rosario) es una tienda de cosméticos, productos para uñas y maquillaje, con cursos de
-            manicura, ubicada en Rosario, Santa Fe, Argentina. Esta política explica qué datos personales
+            Glam (Glam Rosario) es una tienda de cosméticos, productos para uñas y maquillaje,
+            ubicada en Rosario, Santa Fe, Argentina. Esta política explica qué datos personales
             recolectamos en <strong>glamrosario.com.ar</strong>, para qué los usamos y qué derechos tenés sobre ellos,
             de acuerdo con la Ley N.º 25.326 de Protección de Datos Personales.
           </p>
@@ -54,7 +54,7 @@ export function Privacidad() {
           <Lista items={[
             <><strong>Datos de cuenta:</strong> nombre, apellido, email y contraseña (guardada cifrada, nunca en texto plano). Opcionalmente, DNI y teléfono.</>,
             <><strong>Datos de envío:</strong> las direcciones que cargues para recibir tus pedidos.</>,
-            <><strong>Compras y cursos:</strong> historial de pedidos, productos comprados, montos, método de pago elegido, estado de envío y cursos a los que tenés acceso.</>,
+            <><strong>Compras:</strong> historial de pedidos, productos comprados, montos, método de pago elegido y estado de envío.</>,
             <><strong>Datos técnicos:</strong> fecha de registro y de último acceso, y los datos de sesión que tu navegador guarda para mantenerte conectado.</>,
           ]} />
           <p>
@@ -85,7 +85,6 @@ export function Privacidad() {
           <Lista items={[
             'Crear y administrar tu cuenta e identificarte al ingresar.',
             'Procesar tus compras, pagos y envíos, y mostrarte tu historial de pedidos.',
-            'Darte acceso a los cursos que compraste.',
             'Enviarte emails necesarios para el servicio: confirmación de cuenta, recuperación de contraseña y avisos sobre tus pedidos.',
             'Aplicar descuentos que correspondan a tu tipo de cliente.',
             'Cumplir obligaciones legales, contables e impositivas.',

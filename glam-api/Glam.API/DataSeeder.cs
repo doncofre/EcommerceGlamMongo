@@ -20,7 +20,6 @@ public static class DataSeeder
         await SeedProductosAsync(db);
         await SeedUsuariosAsync(db);
         await SeedDescuentosAsync(db);
-        await SeedCursosAsync(db);
         await SeedVentasDePruebaAsync(db);
     }
 
@@ -321,53 +320,6 @@ public static class DataSeeder
             }
         );
 
-        await db.SaveChangesAsync();
-    }
-
-    // ──────────────────────────────────────────
-    // CURSOS
-    // ──────────────────────────────────────────
-    private static async Task SeedCursosAsync(GlamDbContext db)
-    {
-        if (await db.Cursos.AnyAsync()) return;
-
-        db.Cursos.AddRange(
-            new Curso
-            {
-                Nombre      = "Manicura Básica para Principiantes",
-                Descripcion = "Aprende las técnicas fundamentales: preparación, esmaltado y acabado profesional.",
-                Precio      = 8500,
-                Activo      = true
-            },
-            new Curso
-            {
-                Nombre      = "Nail Art: Técnicas Avanzadas",
-                Descripcion = "Stamping, acuarela, degradados, flores en 3D y decoraciones con strass.",
-                Precio      = 12000,
-                Activo      = true
-            },
-            new Curso
-            {
-                Nombre      = "Esmaltado en Gel Semipermanente",
-                Descripcion = "Todo sobre el gel: aplicación, sellado con lámpara UV/LED, remoción y mantenimiento.",
-                Precio      = 10500,
-                Activo      = true
-            }
-        );
-        await db.SaveChangesAsync();
-
-        // Agregar videos a cada curso (se guardan embebidos en el documento del curso)
-        var cursos = await db.Cursos.ToListAsync();
-        foreach (var curso in cursos)
-        {
-            curso.Videos = new List<Video>
-            {
-                new Video { CursoId = curso.Id, Titulo = "Introducción y materiales necesarios",  VideoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ", Orden = 1 },
-                new Video { CursoId = curso.Id, Titulo = "Preparación de la uña y cutículas", VideoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ", Orden = 2 },
-                new Video { CursoId = curso.Id, Titulo = "Técnica de esmaltado paso a paso", VideoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ", Orden = 3 },
-                new Video { CursoId = curso.Id, Titulo = "Acabado y mantenimiento", VideoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ", Orden = 4 }
-            };
-        }
         await db.SaveChangesAsync();
     }
 

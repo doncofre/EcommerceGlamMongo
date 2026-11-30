@@ -26,7 +26,6 @@ public class GlamDbContext : IDisposable
     // Contadores para los Ids de los elementos embebidos
     internal const string ContadorDetallesVenta  = "ventas.detalles";
     internal const string ContadorDetallesCompra = "compras.detalles";
-    internal const string ContadorVideos         = "cursos.videos";
 
     private readonly GlamMongoClient _mongo;
     private readonly IMongoCollection<BsonDocument> _contadores;
@@ -59,8 +58,6 @@ public class GlamDbContext : IDisposable
         Compras                = new(this, db, "compras");
         TiposEstadoEnvio       = new(this, db, "tiposEstadoEnvio");
         Envios                 = new(this, db, "envios");
-        Cursos                 = new(this, db, "cursos");
-        UsuariosCurso          = new(this, db, "usuariosCurso");
         AuditLogs              = new(this, db, "auditLogs");
         RefreshTokens          = new(this, db, "refreshTokens");
         ConfiguracionesSistema = new(this, db, "configuracionesSistema");
@@ -69,8 +66,8 @@ public class GlamDbContext : IDisposable
     public IMongoDatabase Database => _mongo.Database;
 
     // --- Colecciones ---
-    // DetalleVenta, DetalleCompra y Video no tienen colección propia:
-    // viven embebidos en Venta.Detalles, Compra.Detalles y Curso.Videos.
+    // DetalleVenta y DetalleCompra no tienen colección propia:
+    // viven embebidos en Venta.Detalles y Compra.Detalles.
 
     public MongoSet<Categoria> Categorias { get; }
     public MongoSet<Proveedor> Proveedores { get; }
@@ -89,8 +86,6 @@ public class GlamDbContext : IDisposable
     public MongoSet<Compra> Compras { get; }
     public MongoSet<TipoEstadoEnvio> TiposEstadoEnvio { get; }
     public MongoSet<Envio> Envios { get; }
-    public MongoSet<Curso> Cursos { get; }
-    public MongoSet<UsuarioCurso> UsuariosCurso { get; }
     public MongoSet<AuditLog> AuditLogs { get; }
     public MongoSet<RefreshToken> RefreshTokens { get; }
     public MongoSet<ConfiguracionSistema> ConfiguracionesSistema { get; }
@@ -99,7 +94,7 @@ public class GlamDbContext : IDisposable
     {
         Categorias, Proveedores, Productos, TiposUsuario, Usuarios, DireccionesEnvio,
         TiposDescuento, Descuentos, Cupones, TiposEstadoVenta, Ventas, MetodosPago,
-        TiposEstadoPago, Pagos, Compras, TiposEstadoEnvio, Envios, Cursos, UsuariosCurso,
+        TiposEstadoPago, Pagos, Compras, TiposEstadoEnvio, Envios,
         AuditLogs, RefreshTokens, ConfiguracionesSistema
     };
 
@@ -355,12 +350,11 @@ public class GlamDbContext : IDisposable
         }
     }
 
-    /// <summary>Asigna Ids a los elementos embebidos nuevos (detalles de venta/compra, videos).</summary>
+    /// <summary>Asigna Ids a los elementos embebidos nuevos (detalles de venta/compra).</summary>
     private async Task AsignarIdsEmbebidosAsync()
     {
         var detallesVenta  = new List<DetalleVenta>();
         var detallesCompra = new List<DetalleCompra>();
-        var videos         = new List<Video>();
 
         foreach (var e in _entradas.Where(x => x.Estado != Estado.Eliminada))
         {
@@ -371,9 +365,6 @@ public class GlamDbContext : IDisposable
                     break;
                 case Compra c:
                     foreach (var d in c.Detalles) { d.CompraId = c.Id; if (d.Id == 0) detallesCompra.Add(d); }
-                    break;
-                case Curso c:
-                    foreach (var v in c.Videos) { v.CursoId = c.Id; if (v.Id == 0) videos.Add(v); }
                     break;
             }
         }
@@ -387,11 +378,6 @@ public class GlamDbContext : IDisposable
         {
             var desde = await ReservarIdsAsync(ContadorDetallesCompra, detallesCompra.Count);
             for (var i = 0; i < detallesCompra.Count; i++) detallesCompra[i].Id = checked((int)(desde + i));
-        }
-        if (videos.Count > 0)
-        {
-            var desde = await ReservarIdsAsync(ContadorVideos, videos.Count);
-            for (var i = 0; i < videos.Count; i++) videos[i].Id = checked((int)(desde + i));
         }
     }
 

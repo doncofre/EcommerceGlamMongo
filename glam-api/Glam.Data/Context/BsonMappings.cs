@@ -12,7 +12,7 @@ namespace Glam.Data.Context;
 /// Reglas:
 /// - Las propiedades de navegación (Usuario, Categoria, Pagos, etc.) NO se guardan:
 ///   cada entidad vive en su propia colección y se relaciona por Id (igual que en SQL).
-/// - Excepción: los detalles de venta, los detalles de compra y los videos de un curso
+/// - Excepción: los detalles de venta y los detalles de compra
 ///   se guardan EMBEBIDOS dentro del documento padre (modelo documental: siempre se leen juntos).
 /// - Los decimales se guardan como Decimal128 (precisión exacta para importes).
 /// - Las fechas se guardan siempre en UTC.
@@ -26,7 +26,6 @@ public static class BsonMappings
     {
         (typeof(Venta),  nameof(Venta.Detalles)),
         (typeof(Compra), nameof(Compra.Detalles)),
-        (typeof(Curso),  nameof(Curso.Videos)),
     };
 
     private const string NamespaceEntidades = "Glam.Data.Entities";

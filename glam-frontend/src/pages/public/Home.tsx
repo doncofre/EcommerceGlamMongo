@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ShoppingBag, Star, Video } from 'lucide-react'
+import { ShoppingBag, Star, Heart } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 
 // =============================================
@@ -18,7 +18,7 @@ export function Home() {
             Tu tienda de belleza ✨
           </h1>
           <p className="text-lg text-glam-600 mb-8 max-w-xl mx-auto">
-            Cosméticos, esmaltes, accesorios de uñas y cursos de manicura profesional.
+            Cosméticos, esmaltes y accesorios de uñas para un acabado profesional.
             Todo en un solo lugar.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -26,12 +26,6 @@ export function Home() {
               <Button tamaño="lg">
                 <ShoppingBag className="w-5 h-5" />
                 Ver productos
-              </Button>
-            </Link>
-            <Link to="/cursos">
-              <Button variante="secondary" tamaño="lg">
-                <Video className="w-5 h-5" />
-                Cursos de manicura
               </Button>
             </Link>
           </div>
@@ -65,11 +59,11 @@ export function Home() {
             </div>
             <div className="text-center">
               <div className="w-14 h-14 bg-glam-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Video className="w-6 h-6 text-glam-600" />
+                <Heart className="w-6 h-6 text-glam-600" />
               </div>
-              <h3 className="font-semibold text-gray-800 mb-2">Cursos online</h3>
+              <h3 className="font-semibold text-gray-800 mb-2">Atención personalizada</h3>
               <p className="text-sm text-gray-500">
-                Aprendé técnicas de manicura con nuestros tutoriales en video.
+                Te asesoramos para que elijas el producto ideal para vos.
               </p>
             </div>
           </div>

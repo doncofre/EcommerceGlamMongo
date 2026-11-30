@@ -4,10 +4,16 @@ using Glam.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
 
+/// <summary>
+/// Productos del catálogo.
+/// CRUD completo: lectura pública; alta, modificación y baja lógica solo admin.
+/// </summary>
 [ApiController]
+[Produces("application/json")]
 [Route("api/[controller]")]
 public class ProductosController : ControllerBase
 {
@@ -24,8 +30,27 @@ public class ProductosController : ControllerBase
         _env = env;
     }
 
-    /// <summary>Lista productos con filtros opcionales y paginación (público).</summary>
+    /// <summary>Lista los productos activos con filtros, orden y paginación (público).</summary>
+    /// <remarks>
+    /// Acepta `page`/`limit` como alias de `pagina`/`porPagina`.
+    ///
+    /// Ejemplo:
+    ///
+    ///     GET /api/productos?page=1&amp;limit=12&amp;busqueda=esmalte&amp;orden=precio_asc
+    /// </remarks>
+    /// <param name="busqueda">Texto a buscar (todas las palabras deben aparecer en nombre, marca, código, variante, descripción o categoría).</param>
+    /// <param name="categoriaId">Filtra por categoría, incluyendo sus subcategorías.</param>
+    /// <param name="soloConStock">true = solo productos con stock.</param>
+    /// <param name="orden">relevancia (default), nuevos, antiguos, nombre_asc, nombre_desc, precio_asc o precio_desc.</param>
+    /// <param name="pagina">Página (desde 1).</param>
+    /// <param name="porPagina">Productos por página (1 a 100).</param>
+    /// <param name="page">Alias de pagina.</param>
+    /// <param name="limit">Alias de porPagina.</param>
+    /// <response code="200">Página de productos.</response>
+    /// <response code="400">Parámetros de paginación inválidos.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(PaginaProductosResponse<ProductoListadoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetTodos(
         [FromQuery] string? busqueda,
         [FromQuery] int? categoriaId,
@@ -150,7 +175,12 @@ public class ProductosController : ControllerBase
     }
 
     /// <summary>Obtiene un producto por Id (público).</summary>
+    /// <param name="id">Id del producto.</param>
+    /// <response code="200">Producto encontrado.</response>
+    /// <response code="404">No existe el producto.</response>
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(ProductoDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id)
     {
         var producto = await _productoService.GetByIdAsync(id);
@@ -158,25 +188,42 @@ public class ProductosController : ControllerBase
         return Ok(producto);
     }
 
-    /// <summary>Búsqueda rápida de productos (público).</summary>
+    /// <summary>Búsqueda rápida de productos por texto (público).</summary>
+    /// <param name="termino">Texto a buscar.</param>
+    /// <response code="200">Productos que coinciden.</response>
     [HttpGet("buscar")]
+    [ProducesResponseType(typeof(IEnumerable<ProductoListadoDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] string termino)
     {
         var productos = await _productoService.BuscarAsync(termino);
         return Ok(productos);
     }
 
-    /// <summary>Productos por categoría (público).</summary>
+    /// <summary>Lista los productos de una categoría (público).</summary>
+    /// <param name="categoriaId">Id de la categoría.</param>
+    /// <response code="200">Productos de la categoría.</response>
     [HttpGet("categoria/{categoriaId}")]
+    [ProducesResponseType(typeof(IEnumerable<ProductoListadoDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPorCategoria(int categoriaId)
     {
         var productos = await _productoService.GetPorCategoriaAsync(categoriaId);
         return Ok(productos);
     }
 
-    /// <summary>Crea un nuevo producto (solo admin/empleado).</summary>
+    /// <summary>Crea un producto (solo admin).</summary>
+    /// <remarks>
+    /// Ejemplo:
+    ///
+    ///     POST /api/productos
+    ///     { "categoriaId": 3, "nombre": "Esmalte semipermanente rojo", "marca": "Bella",
+    ///       "codigoBarra": "6901234567890", "costo": 1500, "precioVenta": 3000, "stock": 10 }
+    /// </remarks>
+    /// <response code="201">Producto creado.</response>
+    /// <response code="400">Datos inválidos (los mensajes vienen por campo en errores).</response>
     [HttpPost]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(ProductoDetalleDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearProductoDto dto)
     {
         var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -184,9 +231,16 @@ public class ProductosController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = producto.Id }, producto);
     }
 
-    /// <summary>Actualiza un producto (solo admin/empleado).</summary>
+    /// <summary>Actualiza un producto (solo admin).</summary>
+    /// <param name="id">Id del producto.</param>
+    /// <response code="200">Producto actualizado.</response>
+    /// <response code="400">Datos inválidos.</response>
+    /// <response code="404">No existe el producto.</response>
     [HttpPut("{id}")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(ProductoDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Actualizar(int id, [FromBody] ActualizarProductoDto dto)
     {
         var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -194,9 +248,17 @@ public class ProductosController : ControllerBase
         return Ok(producto);
     }
 
-    /// <summary>Desactiva un producto (soft delete, solo admin/empleado).</summary>
+    /// <summary>Da de baja un producto (baja lógica, solo admin).</summary>
+    /// <remarks>
+    /// No se borra: queda con `activo = false` y deja de verse en el catálogo.
+    /// </remarks>
+    /// <param name="id">Id del producto.</param>
+    /// <response code="204">Producto dado de baja.</response>
+    /// <response code="404">No existe el producto.</response>
     [HttpDelete("{id}")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Eliminar(int id)
     {
         var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -204,9 +266,16 @@ public class ProductosController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Ajusta el stock de un producto (solo admin/empleado).</summary>
+    /// <summary>Fija el stock de un producto (solo admin).</summary>
+    /// <param name="id">Id del producto.</param>
+    /// <response code="200">Stock actualizado.</response>
+    /// <response code="400">Stock inválido.</response>
+    /// <response code="404">No existe el producto.</response>
     [HttpPatch("{id}/stock")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(MensajeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AjustarStock(int id, [FromBody] AjustarStockDto dto)
     {
         var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -214,9 +283,16 @@ public class ProductosController : ControllerBase
         return Ok(new { mensaje = "Stock actualizado correctamente." });
     }
 
-    /// <summary>Actualiza el precio de venta de un producto (solo admin/empleado).</summary>
+    /// <summary>Cambia el precio de venta de un producto (solo admin).</summary>
+    /// <param name="id">Id del producto.</param>
+    /// <response code="200">Precio actualizado.</response>
+    /// <response code="400">Precio inválido.</response>
+    /// <response code="404">No existe el producto.</response>
     [HttpPatch("{id}/precio")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(MensajeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ActualizarPrecio(int id, [FromBody] ActualizarPrecioDto dto)
     {
         var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -244,13 +320,18 @@ public class ProductosController : ControllerBase
         return Ok(new { mensaje = "Precio actualizado correctamente." });
     }
 
-    /// <summary>
-    /// Sube una imagen de producto al servidor y devuelve la URL relativa.
-    /// Acepta JPG, PNG, WebP y GIF. Máximo 5 MB.
-    /// La imagen se guarda en wwwroot/imagenes/productos/.
-    /// </summary>
+    /// <summary>Sube la imagen de un producto (solo admin).</summary>
+    /// <remarks>
+    /// Formatos: JPG, PNG, WebP o GIF. Máximo 5 MB. Devuelve la URL relativa para guardar en `imagenUrl`.
+    /// </remarks>
+    /// <param name="archivo">Archivo de imagen (multipart/form-data).</param>
+    /// <response code="200">Imagen guardada.</response>
+    /// <response code="400">Sin archivo, formato no permitido o más de 5 MB.</response>
     [HttpPost("imagen")]
     [Authorize(Policy = "SoloAdmin")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ImagenResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SubirImagen(IFormFile archivo)
     {
         if (archivo == null || archivo.Length == 0)

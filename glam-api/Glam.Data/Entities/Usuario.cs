@@ -38,7 +38,6 @@ public class Usuario
     public TipoUsuario TipoUsuario { get; set; } = null!;
     public ICollection<DireccionEnvio> Direcciones { get; set; } = new List<DireccionEnvio>();
     public ICollection<Venta> Ventas { get; set; } = new List<Venta>();
-    public ICollection<UsuarioCurso> Cursos { get; set; } = new List<UsuarioCurso>();
 
     /// <summary>Tokens de refresco activos del usuario para mantener la sesión.</summary>
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();

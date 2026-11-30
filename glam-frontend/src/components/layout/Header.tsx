@@ -46,16 +46,6 @@ export function Header() {
             >
               Productos
             </NavLink>
-            <NavLink
-              to="/cursos"
-              className={({ isActive }) =>
-                isActive
-                  ? 'text-glam-600 font-semibold text-sm'
-                  : 'text-gray-600 hover:text-glam-600 text-sm transition-colors'
-              }
-            >
-              Cursos
-            </NavLink>
             {/* Link a administración solo para admin/empleado */}
             {esPersonalInterno && (
               <NavLink
@@ -159,9 +149,6 @@ export function Header() {
         <div className="md:hidden border-t border-gray-100 bg-white px-4 py-3 flex flex-col gap-3">
           <NavLink to="/catalogo" className="text-gray-700 text-sm py-1" onClick={() => setMenuAbierto(false)}>
             Productos
-          </NavLink>
-          <NavLink to="/cursos" className="text-gray-700 text-sm py-1" onClick={() => setMenuAbierto(false)}>
-            Cursos
           </NavLink>
           <NavLink to="/carrito" className="text-gray-700 text-sm py-1" onClick={() => setMenuAbierto(false)}>
             Carrito {totalItems > 0 && `(${totalItems})`}

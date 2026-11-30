@@ -11,8 +11,6 @@ import { RutaProtegida } from './components/layout/RutaProtegida'
 import { Home } from './pages/public/Home'
 import { Catalogo } from './pages/public/Catalogo'
 import { DetalleProducto } from './pages/public/DetalleProducto'
-import { Cursos } from './pages/public/Cursos'
-import { DetalleCurso } from './pages/public/DetalleCurso'
 import { Login } from './pages/public/Login'
 import { Registro } from './pages/public/Registro'
 import { ConfirmarEmail } from './pages/public/ConfirmarEmail'
@@ -27,7 +25,6 @@ import { MiCuenta } from './pages/cliente/MiCuenta'
 import { MisPedidos } from './pages/cliente/MisPedidos'
 import { DetallePedido } from './pages/cliente/DetallePedido'
 import { MisDirecciones } from './pages/cliente/MisDirecciones'
-import { MisCursos } from './pages/cliente/MisCursos'
 
 // Páginas de administración (requieren Admin/Empleado)
 import { Dashboard } from './pages/admin/Dashboard'
@@ -38,7 +35,6 @@ import { AdminStock } from './pages/admin/Stock'
 import { AdminCompras } from './pages/admin/Compras'
 import { AdminClientes } from './pages/admin/Clientes'
 import { AdminDescuentos } from './pages/admin/Descuentos'
-import { AdminCursos } from './pages/admin/AdminCursos'
 import { AdminReportes } from './pages/admin/Reportes'
 import { AdminCategorias } from './pages/admin/Categorias'
 import { DetalleVentaAdmin } from './pages/admin/DetalleVenta'
@@ -64,8 +60,6 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/catalogo" element={<Catalogo />} />
               <Route path="/productos/:id" element={<DetalleProducto />} />
-              <Route path="/cursos" element={<Cursos />} />
-              <Route path="/cursos/:id" element={<DetalleCurso />} />
               <Route path="/login" element={<Login />} />
               <Route path="/registro" element={<Registro />} />
               <Route path="/confirmar-email" element={<ConfirmarEmail />} />
@@ -84,7 +78,6 @@ export default function App() {
                 <Route path="/mis-pedidos" element={<MisPedidos />} />
                 <Route path="/mis-pedidos/:id" element={<DetallePedido />} />
                 <Route path="/mis-direcciones" element={<MisDirecciones />} />
-                <Route path="/mis-cursos" element={<MisCursos />} />
               </Route>
             </Route>
 
@@ -100,7 +93,6 @@ export default function App() {
               <Route path="compras" element={<AdminCompras />} />
               <Route path="clientes" element={<AdminClientes />} />
               <Route path="descuentos" element={<AdminDescuentos />} />
-              <Route path="cursos" element={<AdminCursos />} />
               <Route path="categorias" element={<AdminCategorias />} />
               <Route path="reportes" element={<AdminReportes />} />
               <Route path="configuracion" element={<AdminConfiguracion />} />

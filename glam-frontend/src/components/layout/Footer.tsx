@@ -30,11 +30,6 @@ export function Footer() {
                   Productos
                 </Link>
               </li>
-              <li>
-                <Link to="/cursos" className="text-sm text-glam-300 hover:text-white transition-colors">
-                  Cursos
-                </Link>
-              </li>
             </ul>
           </div>
 

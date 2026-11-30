@@ -3,10 +3,15 @@ using Glam.ExternalServices.MercadoPago;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
+using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
 
+/// <summary>
+/// Métodos de pago y pagos online con Mercado Pago.
+/// </summary>
 [ApiController]
+[Produces("application/json")]
 [Route("api/[controller]")]
 public class PagosController : ControllerBase
 {
@@ -19,11 +24,10 @@ public class PagosController : ControllerBase
         _mpService = mpService;
     }
 
-    /// <summary>
-    /// Lista los métodos de pago habilitados para compras online (público).
-    /// Los métodos deshabilitados por el admin no aparecen en el checkout.
-    /// </summary>
+    /// <summary>Lista los métodos de pago habilitados para comprar online (público).</summary>
+    /// <response code="200">Métodos habilitados.</response>
     [HttpGet("metodos")]
+    [ProducesResponseType(typeof(IEnumerable<MetodoPagoResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMetodos()
     {
         var metodos = (await _context.MetodosPago.ToListAsync(
@@ -35,12 +39,11 @@ public class PagosController : ControllerBase
         return Ok(metodos);
     }
 
-    /// <summary>
-    /// Lista TODOS los métodos de pago con su estado (solo admin).
-    /// Incluye los deshabilitados para que el admin pueda gestionarlos.
-    /// </summary>
+    /// <summary>Lista todos los métodos de pago con su estado (solo admin).</summary>
+    /// <response code="200">Métodos de pago.</response>
     [HttpGet("metodos/admin")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(IEnumerable<MetodoPagoAdminResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMetodosAdmin()
     {
         var metodos = (await _context.MetodosPago.ToListAsync(q => q.SortBy(m => m.Id)))
@@ -50,12 +53,14 @@ public class PagosController : ControllerBase
         return Ok(metodos);
     }
 
-    /// <summary>
-    /// Alterna el estado HabilitadoOnline de un método de pago (solo admin).
-    /// Si estaba habilitado lo deshabilita, y viceversa.
-    /// </summary>
+    /// <summary>Habilita o deshabilita un método de pago para el checkout online (solo admin).</summary>
+    /// <param name="id">Id del método de pago.</param>
+    /// <response code="200">Método actualizado.</response>
+    /// <response code="404">No existe el método de pago.</response>
     [HttpPatch("metodos/{id}/toggle")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(MetodoPagoAdminResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ToggleMetodo(int id)
     {
         var metodo = await _context.MetodosPago.FindAsync(id);
@@ -67,12 +72,20 @@ public class PagosController : ControllerBase
         return Ok(new { metodo.Id, metodo.Descripcion, metodo.HabilitadoOnline });
     }
 
-    /// <summary>
-    /// Crea una preferencia de pago en MercadoPago y devuelve la URL de pago.
-    /// En sandbox usa SandboxInitPoint; en producción usa InitPoint.
-    /// </summary>
+    /// <summary>Crea una preferencia de pago en Mercado Pago para una venta.</summary>
+    /// <remarks>
+    /// Devuelve la URL a la que hay que redirigir al cliente para pagar.
+    /// </remarks>
+    /// <param name="ventaId">Id de la venta a pagar.</param>
+    /// <param name="config">Configuración interna (no es un parámetro de la request).</param>
+    /// <response code="200">Preferencia creada.</response>
+    /// <response code="404">No existe la venta.</response>
+    /// <response code="500">Error de comunicación con Mercado Pago.</response>
     [HttpPost("mercadopago/preferencia/{ventaId}")]
     [Authorize]
+    [ProducesResponseType(typeof(PreferenciaMercadoPagoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CrearPreferenciaMercadoPago(int ventaId, [FromServices] IConfiguration config)
     {
         // Los detalles vienen embebidos en la venta
@@ -105,12 +118,16 @@ public class PagosController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Webhook de MercadoPago: MP notifica el resultado del pago.
-    /// Se configura en el panel de MP Developer.
-    /// </summary>
+    /// <summary>Webhook que llama Mercado Pago al cambiar el estado de un pago.</summary>
+    /// <remarks>
+    /// Uso interno de Mercado Pago. Siempre responde 200 (si falla, Mercado Pago reintenta).
+    /// </remarks>
+    /// <param name="topic">Tipo de notificación (se procesa solo "payment").</param>
+    /// <param name="id">Id del pago en Mercado Pago.</param>
+    /// <response code="200">Notificación recibida.</response>
     [HttpPost("mercadopago/webhook")]
     [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> Webhook(
         [FromQuery] string topic,
         [FromQuery] string id)

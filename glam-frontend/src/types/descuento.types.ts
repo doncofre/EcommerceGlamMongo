@@ -35,7 +35,6 @@ export interface Descuento {
   tipoUsuario?: string
   metodoPagoId?: number
   metodoPago?: string
-  curso?: string
   fechaInicio?: string
   fechaFin?: string
   activo: boolean
@@ -49,7 +48,6 @@ export interface CrearDescuentoRequest {
   categoriaId?: number
   tipoUsuarioId?: number
   metodoPagoId?: number
-  cursoId?: number
   fechaInicio?: string
   fechaFin?: string
 }

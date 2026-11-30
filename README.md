@@ -2,11 +2,11 @@
 
 Trabajo Práctico Final — **Metodologías y Desarrollos Web** (UAI, 2026).
 
-Tienda online con catálogo público, carrito, checkout, cursos en video y un panel de
-administración completo (productos, categorías, cursos, descuentos, cupones, ventas,
+Tienda online con catálogo público, carrito, checkout y un panel de
+administración completo (productos, categorías, descuentos, cupones, ventas,
 reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + TypeScript**.
 
-🌐 **Demo:** `https://<completar-url-de-render>` · 📚 **Swagger:** `https://<completar-url-de-render>/api/docs`
+🌐 **Demo:** https://glamnosql.doncofre.com.ar · 📚 **Swagger:** https://glamnosql.doncofre.com.ar/api/docs
 
 ---
 
@@ -15,7 +15,7 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 | Integrante | GitHub | Modelo (CRUD) | Recurso REST | Baja |
 |---|---|---|---|---|
 | _Nombre Apellido_ | `@usuario` | **Producto** | `/api/productos` | lógica (`activo = false`) |
-| _Nombre Apellido_ | `@usuario` | **Curso** | `/api/cursos` | lógica (`activo = false`) |
+| _Nombre Apellido_ | `@usuario` | **Categoría** | `/api/categorias` | lógica (`activo = false`) |
 | _Nombre Apellido_ | `@usuario` | **Descuento** (+ Cupón) | `/api/descuentos` | física |
 
 > Cada integrante desarrolló su modelo de punta a punta (entidad, DTOs con validaciones,
@@ -26,7 +26,7 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 | Modelo | Atributos principales (tipos) |
 |---|---|
 | **Producto** | `nombre` (string), `marca` (string), `precioVenta` (decimal), `costo` (decimal), `stock` (int), `activo` (bool), `fechaCreacion` (DateTime), `categoriaId` (int) |
-| **Curso** | `nombre` (string), `descripcion` (string), `precio` (decimal), `imagenUrl` (string), `activo` (bool), `videos` (array embebido) |
+| **Categoría** | `nombre` (string), `categoriaPadreId` (int, opcional: subcategorías), `activo` (bool), `subcategorias` (array, en las respuestas) |
 | **Descuento** | `descripcion` (string), `porcentaje` (decimal), `tipoDescuentoId` (int), `fechaInicio` / `fechaFin` (DateTime), `activo` (bool) |
 
 ---
@@ -41,7 +41,7 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 | Frontend | React 18 · TypeScript · Vite · Tailwind CSS · React Router 6 · Context API (estado global) · Axios |
 | Documentación | Swagger 2.0 en `/api/docs` |
 | Tests | xUnit + Moq |
-| CI/CD | GitHub Actions (build + tests en cada PR) · Docker · Render |
+| CI/CD | GitHub Actions (build + tests en cada PR, deploy automático) · Docker · nginx |
 
 ---
 
@@ -50,7 +50,7 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 - **CRUD REST** completo por modelo: `GET /api/<recurso>`, `GET /api/<recurso>/{id}`, `POST`, `PUT /{id}`, `DELETE /{id}`.
 - **Códigos HTTP**: `201` al crear, `204` al eliminar, `400` validación (con mensajes por campo),
   `401` sin sesión, `403` sin permisos, `404` inexistente.
-- **Baja lógica** (productos, cursos, categorías, usuarios) y **baja física** (descuentos, cupones).
+- **Baja lógica** (productos, categorías, usuarios) y **baja física** (descuentos, cupones).
 - **Registro / login / logout** con usuarios y **sesiones guardadas en MongoDB** (colección `refreshTokens`).
   El logout revoca la sesión en la base y redirige al **inicio**.
 - **Roles `user` y `admin`**: todo registro recibe `user`. `admin` entra al panel `/admin`; un `user`
@@ -67,7 +67,17 @@ reportes y sesiones). API REST en **.NET 10 + MongoDB** y frontend en **React + 
 - 📄 **Paginación** `GET /api/productos?page=1&limit=12` (responde `items`, `page`, `limit`, `total`, `totalPages`).
 - 🛡️ **Panel de sesiones y permisos**: `/admin/sesiones` lista las sesiones activas y permite cerrarlas;
   `/admin/clientes` permite cambiar el rol.
-- 📚 **Swagger 2.0** en `/api/docs`.
+- 📚 **Swagger 2.0** en `/api/docs` (ver abajo).
+
+### 📚 Documentación de la API (Swagger)
+
+- **UI:** https://glamnosql.doncofre.com.ar/api/docs · **JSON (Swagger 2.0):** `/api/docs/v1/swagger.json`
+- Cada endpoint tiene descripción, parámetros, ejemplos de request y todos los códigos de respuesta
+  (`200`, `201`, `204`, `400`, `401`, `403`, `404`) con el esquema de la respuesta.
+- Se genera desde los comentarios XML (`///`) de los controladores y DTOs: al documentar el código se
+  actualiza sola.
+- Los endpoints con 🔒 requieren sesión. Para probarlos: `POST /api/auth/login` con un usuario de prueba →
+  copiar el `token` → botón **Authorize** → escribir `Bearer {token}`.
 
 ---
 
@@ -142,24 +152,26 @@ Ver [`glam-api/.env.example`](glam-api/.env.example) y [`glam-frontend/.env.exam
 
 ---
 
-## ☁️ Deploy (Render + MongoDB Atlas)
+## ☁️ Deploy (VPS + Docker)
 
-Front y API se despliegan **juntos en un solo servicio**: el [`Dockerfile`](Dockerfile) de la raíz
-compila el frontend y la API los sirve en la misma URL.
+Front y API se despliegan **juntos en un solo contenedor**: el [`Dockerfile`](Dockerfile) de la raíz
+compila el frontend y la API los sirve en la misma URL. MongoDB corre en otro contenedor en el mismo
+servidor y un nginx con HTTPS (Let's Encrypt) publica la app en https://glamnosql.doncofre.com.ar.
 
-1. **MongoDB Atlas** → crear cluster gratuito (M0) → *Database Access*: crear usuario →
-   *Network Access*: permitir `0.0.0.0/0` → *Connect → Drivers*: copiar la cadena `mongodb+srv://...`.
-2. **Render** → *New → Blueprint* → elegir este repo (usa [`render.yaml`](render.yaml)).
-   Completar `ConnectionStrings__MongoDb` y `FrontendUrl`.
-3. Al primer arranque se cargan los datos de ejemplo y los usuarios de prueba.
-4. (Login con Google) agregar la URL de Render en *Authorized JavaScript origins* del Client ID.
+- **Deploy automático:** en cada push a `main`, el CI compila y testea; si todo pasa, el job
+  *Deploy VPS* entra por SSH al servidor y ejecuta `git pull` + `docker compose up -d --build`.
+- Las claves (contraseña de MongoDB, secreto JWT) viven en un `.env` del servidor y en los
+  *secrets* de GitHub; nunca en el repositorio.
+
+> Alternativa: [`render.yaml`](render.yaml) permite desplegarlo en Render + MongoDB Atlas
+> (*New → Blueprint*, completar `ConnectionStrings__MongoDb` y `FrontendUrl`).
 
 ---
 
 ## 🔀 Flujo de trabajo (Git)
 
 - `main` está protegida: **no se commitea directo**, todo entra por **Pull Request**.
-- Una rama por funcionalidad: `feature/productos`, `feature/cursos`, `feature/descuentos`, `fix/...`.
+- Una rama por funcionalidad: `feature/productos`, `feature/categorias`, `feature/descuentos`, `fix/...`.
 - Commits chicos y descriptivos (`feat: ...`, `fix: ...`, `docs: ...`).
 - Cada PR lleva descripción (qué cambia y cómo probarlo) y tiene que pasar el CI
   ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): build + tests de la API, build del
@@ -184,7 +196,7 @@ compila el frontend y la API los sirve en la misma URL.
 ```
 
 ### Cómo se guardan los datos en MongoDB
-- Una colección por entidad (`productos`, `cursos`, `descuentos`, `usuarios`, `refreshTokens`, …), campos en camelCase.
-- Documentos embebidos donde corresponde: los ítems de cada venta/compra y los videos de cada curso.
+- Una colección por entidad (`productos`, `categorias`, `descuentos`, `usuarios`, `refreshTokens`, …), campos en camelCase.
+- Documentos embebidos donde corresponde: los ítems de cada venta y de cada compra.
 - Ids numéricos autoincrementales (colección `contadores`), importes en `Decimal128`, fechas en UTC.
 - Colecciones con collation `es` (búsquedas sin distinguir mayúsculas) e índices únicos (email, código de cupón, token).
