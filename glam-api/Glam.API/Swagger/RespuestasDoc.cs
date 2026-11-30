@@ -125,6 +125,16 @@ public class PreferenciaMercadoPagoResponse
     public string PreferenciaId { get; set; } = string.Empty;
 }
 
+/// <summary>Resultado de un pago de Mercado Pago ya registrado en la venta.</summary>
+public class ResultadoPagoResponse
+{
+    /// <example>125</example>
+    public int VentaId { get; set; }
+    /// <summary>approved, pending o rejected.</summary>
+    /// <example>approved</example>
+    public string Estado { get; set; } = string.Empty;
+}
+
 /// <summary>Punto de la serie de ventas por período.</summary>
 public class VentasPorPeriodoResponse
 {

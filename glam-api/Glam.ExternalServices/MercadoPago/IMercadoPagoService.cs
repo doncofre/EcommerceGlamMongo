@@ -38,8 +38,11 @@ public class CrearPreferenciaRequest
     /// <summary>URL a la que MP redirige después de un pago fallido.</summary>
     public string UrlFallo { get; set; } = null!;
 
-    /// <summary>URL a la que MP redirige si el usuario cancela.</summary>
+    /// <summary>URL a la que MP redirige si el pago queda pendiente (ej: efectivo en Rapipago).</summary>
     public string UrlPendiente { get; set; } = null!;
+
+    /// <summary>URL pública del webhook. MP la llama cada vez que cambia el estado del pago.</summary>
+    public string? UrlNotificacion { get; set; }
 }
 
 public class PreferenciaPagoResult

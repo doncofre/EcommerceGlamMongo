@@ -37,6 +37,9 @@ public class MercadoPagoService : IMercadoPagoService
     {
         var client = new PreferenceClient();
 
+        // MP solo acepta auto_return y notification_url con URLs HTTPS públicas (no localhost)
+        var esPublica = request.UrlExito.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
         var preference = await client.CreateAsync(
             new PreferenceRequest
             {
@@ -56,9 +59,12 @@ public class MercadoPagoService : IMercadoPagoService
                     Success = request.UrlExito,
                     Failure = request.UrlFallo,
                     Pending = request.UrlPendiente
-                }
-                // AutoReturn solo funciona con URLs HTTPS públicas (producción)
-                // En desarrollo localhost no es accesible desde MP
+                },
+                // Volver solo a la tienda cuando el pago se aprueba
+                AutoReturn = esPublica ? "approved" : null,
+                // Webhook: MP avisa cada cambio de estado del pago
+                NotificationUrl = esPublica ? request.UrlNotificacion : null,
+                StatementDescriptor = "GLAM"
             },
             _requestOptions   // ← token explícito por llamada
         );

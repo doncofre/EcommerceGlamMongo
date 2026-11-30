@@ -17,11 +17,13 @@ public class PagosController : ControllerBase
 {
     private readonly GlamDbContext _context;
     private readonly IMercadoPagoService _mpService;
+    private readonly ILogger<PagosController> _logger;
 
-    public PagosController(GlamDbContext context, IMercadoPagoService mpService)
+    public PagosController(GlamDbContext context, IMercadoPagoService mpService, ILogger<PagosController> logger)
     {
         _context = context;
         _mpService = mpService;
+        _logger = logger;
     }
 
     /// <summary>Lista los métodos de pago habilitados para comprar online (público).</summary>
@@ -74,26 +76,33 @@ public class PagosController : ControllerBase
 
     /// <summary>Crea una preferencia de pago en Mercado Pago para una venta.</summary>
     /// <remarks>
-    /// Devuelve la URL a la que hay que redirigir al cliente para pagar.
+    /// Devuelve la URL a la que hay que redirigir al cliente para pagar. Al terminar, Mercado Pago
+    /// lo devuelve a `/pago/exito`, `/pago/error` o `/pago/pendiente` y avisa el resultado al webhook.
+    /// Un cliente solo puede pagar sus propias ventas.
     /// </remarks>
     /// <param name="ventaId">Id de la venta a pagar.</param>
     /// <param name="config">Configuración interna (no es un parámetro de la request).</param>
     /// <response code="200">Preferencia creada.</response>
+    /// <response code="400">La venta no está pendiente de pago.</response>
+    /// <response code="403">La venta es de otro usuario.</response>
     /// <response code="404">No existe la venta.</response>
     /// <response code="500">Error de comunicación con Mercado Pago.</response>
     [HttpPost("mercadopago/preferencia/{ventaId}")]
     [Authorize]
     [ProducesResponseType(typeof(PreferenciaMercadoPagoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CrearPreferenciaMercadoPago(int ventaId, [FromServices] IConfiguration config)
     {
-        // Los detalles vienen embebidos en la venta
         var venta = await _context.Ventas.FindAsync(ventaId);
+        if (venta == null) return NotFound(new { exito = false, mensaje = "Venta no encontrada." });
+        if (!PuedeVerVenta(venta.UsuarioId)) return Forbid();
+        if (venta.EstadoVentaId != 1)
+            return BadRequest(new { exito = false, mensaje = "La venta no está pendiente de pago." });
 
-        if (venta == null) return NotFound(new { mensaje = "Venta no encontrada." });
-
-        var baseUrl = config["FrontendUrl"] ?? "http://localhost:3000";
+        var baseUrl = (config["FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
         var esSandbox = config["MercadoPago:Sandbox"] == "true";
 
         try
@@ -105,7 +114,8 @@ public class PagosController : ControllerBase
                 ReferenciaExterna = ventaId.ToString(),
                 UrlExito = $"{baseUrl}/pago/exito?ventaId={ventaId}",
                 UrlFallo = $"{baseUrl}/pago/error?ventaId={ventaId}",
-                UrlPendiente = $"{baseUrl}/pago/pendiente?ventaId={ventaId}"
+                UrlPendiente = $"{baseUrl}/pago/pendiente?ventaId={ventaId}",
+                UrlNotificacion = $"{baseUrl}/api/pagos/mercadopago/webhook"
             });
 
             // En sandbox usar la URL de prueba, en producción la URL real
@@ -114,53 +124,139 @@ public class PagosController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { mensaje = "Error al crear preferencia en MercadoPago.", detalle = ex.Message });
+            _logger.LogError(ex, "Error al crear la preferencia de Mercado Pago para la venta {VentaId}", ventaId);
+            return StatusCode(500, new { exito = false, mensaje = "No se pudo iniciar el pago con Mercado Pago. Intentá de nuevo." });
         }
+    }
+
+    /// <summary>Confirma el resultado de un pago al volver de Mercado Pago.</summary>
+    /// <remarks>
+    /// La página `/pago/exito` (o error / pendiente) lo llama con el `payment_id` que agrega Mercado Pago
+    /// a la URL. Consulta el pago en Mercado Pago (no confía en la URL) y actualiza el pago y la venta.
+    /// Así el estado queda bien aunque el webhook todavía no haya llegado.
+    /// </remarks>
+    /// <param name="paymentId">Id del pago en Mercado Pago (parámetro payment_id de la URL de retorno).</param>
+    /// <response code="200">Estado del pago: approved, pending o rejected.</response>
+    /// <response code="403">El pago corresponde a una venta de otro usuario.</response>
+    /// <response code="404">No se encontró el pago o la venta.</response>
+    [HttpPost("mercadopago/confirmar/{paymentId}")]
+    [Authorize]
+    [ProducesResponseType(typeof(ResultadoPagoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConfirmarPago(string paymentId)
+    {
+        ResultadoPagoWebhook resultado;
+        try
+        {
+            resultado = await _mpService.ProcesarWebhookAsync(paymentId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo consultar el pago {PaymentId} en Mercado Pago", paymentId);
+            return NotFound(new { exito = false, mensaje = "No se encontró el pago en Mercado Pago." });
+        }
+
+        if (!int.TryParse(resultado.ReferenciaExterna, out var ventaId))
+            return NotFound(new { exito = false, mensaje = "El pago no corresponde a una venta de la tienda." });
+
+        var venta = await _context.Ventas.FindAsync(ventaId);
+        if (venta == null) return NotFound(new { exito = false, mensaje = "Venta no encontrada." });
+        if (!PuedeVerVenta(venta.UsuarioId)) return Forbid();
+
+        await RegistrarResultadoAsync(resultado, ventaId);
+        return Ok(new { ventaId, estado = resultado.Estado });
     }
 
     /// <summary>Webhook que llama Mercado Pago al cambiar el estado de un pago.</summary>
     /// <remarks>
-    /// Uso interno de Mercado Pago. Siempre responde 200 (si falla, Mercado Pago reintenta).
+    /// Uso interno de Mercado Pago. Acepta los dos formatos de notificación:
+    /// IPN (`?topic=payment&amp;id=123`) y Webhooks (`?type=payment&amp;data.id=123` o el mismo dato en el body).
+    /// El estado real se consulta a Mercado Pago con el Id recibido, así que una notificación falsa no cambia nada.
+    /// Siempre responde 200 (si falla, Mercado Pago reintenta).
     /// </remarks>
-    /// <param name="topic">Tipo de notificación (se procesa solo "payment").</param>
-    /// <param name="id">Id del pago en Mercado Pago.</param>
     /// <response code="200">Notificación recibida.</response>
     [HttpPost("mercadopago/webhook")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Webhook(
-        [FromQuery] string topic,
-        [FromQuery] string id)
+    public async Task<IActionResult> Webhook()
     {
-        // MP notifica con topic=payment, id=paymentId
-        if (topic != "payment" || string.IsNullOrEmpty(id))
-            return Ok(); // Ignorar notificaciones que no sean de pago
+        var (tipo, id) = await LeerNotificacionAsync();
+        if (tipo != "payment" || string.IsNullOrEmpty(id)) return Ok(); // solo interesan los pagos
 
         try
         {
             var resultado = await _mpService.ProcesarWebhookAsync(id);
-
-            // Buscar la venta por referencia externa
             if (int.TryParse(resultado.ReferenciaExterna, out var ventaId))
-            {
-                var pago = await _context.Pagos.FirstOrDefaultAsync(p => p.VentaId == ventaId);
-                if (pago != null)
-                {
-                    pago.TransaccionExternaId = resultado.PaymentId;
-                    pago.EstadoPagoId = resultado.Estado == "approved" ? 2 : // Aprobado
-                                        resultado.Estado == "rejected" ? 3 : 1; // Rechazado / Pendiente
-
-                    // Actualizar estado de la venta
-                    var venta = await _context.Ventas.FindAsync(ventaId);
-                    if (venta != null)
-                        venta.EstadoVentaId = resultado.Estado == "approved" ? 2 : venta.EstadoVentaId;
-
-                    await _context.SaveChangesAsync();
-                }
-            }
+                await RegistrarResultadoAsync(resultado, ventaId);
         }
-        catch { /* Silenciar: MP reintenta si hay error */ }
+        catch (Exception ex)
+        {
+            // Se loguea y se responde 200 igual: MP reintenta las notificaciones fallidas
+            _logger.LogWarning(ex, "Error procesando el webhook de Mercado Pago (pago {PaymentId})", id);
+        }
 
-        return Ok(); // Siempre 200 para MP
+        return Ok();
+    }
+
+    // --- Helpers ---
+
+    /// <summary>Admin ve todas las ventas; un cliente solo las propias.</summary>
+    private bool PuedeVerVenta(int? usuarioIdVenta)
+    {
+        if (User.IsInRole(Glam.Data.Entities.Roles.Admin)) return true;
+        var claim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        return claim != null && int.TryParse(claim.Value, out var id) && usuarioIdVenta == id;
+    }
+
+    /// <summary>Guarda el resultado del pago en el Pago y en la Venta (idempotente).</summary>
+    private async Task RegistrarResultadoAsync(ResultadoPagoWebhook resultado, int ventaId)
+    {
+        var pago = await _context.Pagos.FirstOrDefaultAsync(p => p.VentaId == ventaId);
+        if (pago != null)
+        {
+            pago.TransaccionExternaId = resultado.PaymentId;
+            pago.EstadoPagoId = resultado.Estado switch
+            {
+                "approved" => 2, // Aprobado
+                "rejected" => 3, // Rechazado
+                _ => 1           // Pendiente
+            };
+            if (resultado.Estado == "approved") pago.FechaPago = DateTime.UtcNow;
+            _context.Pagos.Update(pago);
+        }
+
+        // Pago aprobado → venta completada (solo si seguía pendiente)
+        var venta = await _context.Ventas.FindAsync(ventaId);
+        if (venta != null && resultado.Estado == "approved" && venta.EstadoVentaId == 1)
+        {
+            venta.EstadoVentaId = 2;
+            _context.Ventas.Update(venta);
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    /// <summary>Lee tipo e Id del pago de la query (IPN o Webhooks) o del body JSON.</summary>
+    private async Task<(string? Tipo, string? Id)> LeerNotificacionAsync()
+    {
+        var q = Request.Query;
+        var tipo = q["topic"].FirstOrDefault() ?? q["type"].FirstOrDefault();
+        var id = q["data.id"].FirstOrDefault() ?? q["id"].FirstOrDefault();
+
+        if ((tipo == null || id == null) && Request.ContentLength > 0)
+        {
+            try
+            {
+                using var json = await System.Text.Json.JsonDocument.ParseAsync(Request.Body);
+                var raiz = json.RootElement;
+                if (tipo == null && raiz.TryGetProperty("type", out var t)) tipo = t.GetString();
+                if (raiz.TryGetProperty("data", out var data) && data.TryGetProperty("id", out var did))
+                    id = did.ValueKind == System.Text.Json.JsonValueKind.Number ? did.GetRawText() : did.GetString();
+            }
+            catch (System.Text.Json.JsonException) { /* body vacío o inválido: se ignora */ }
+        }
+
+        return (tipo, id);
     }
 }
