@@ -24,7 +24,6 @@ public class UnitOfWork : IUnitOfWork
     private IVentaRepository? _ventas;
     private ICategoriaRepository? _categorias;
     private IProveedorRepository? _proveedores;
-    private ICursoRepository? _cursos;
     private ICompraRepository? _compras;
     private IDescuentoRepository? _descuentos;
     private ICuponRepository? _cupones;
@@ -53,8 +52,6 @@ public class UnitOfWork : IUnitOfWork
     public IProveedorRepository Proveedores =>
         _proveedores ??= new ProveedorRepository(_context);
 
-    public ICursoRepository Cursos =>
-        _cursos ??= new CursoRepository(_context);
 
     public ICompraRepository Compras =>
         _compras ??= new CompraRepository(_context);

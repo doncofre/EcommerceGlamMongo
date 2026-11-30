@@ -12,7 +12,6 @@ public interface IUnitOfWork : IDisposable
     IVentaRepository Ventas { get; }
     ICategoriaRepository Categorias { get; }
     IProveedorRepository Proveedores { get; }
-    ICursoRepository Cursos { get; }
     ICompraRepository Compras { get; }
     IDescuentoRepository Descuentos { get; }
     ICuponRepository Cupones { get; }

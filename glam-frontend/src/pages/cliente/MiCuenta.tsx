@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { User, MapPin, ShoppingBag, Video, Pencil } from 'lucide-react'
+import { User, MapPin, ShoppingBag, Pencil } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { actualizarPerfil } from '../../api/auth.api'
 import { Input } from '../../components/ui/Input'
@@ -138,7 +138,7 @@ export function MiCuenta() {
       </Card>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link
           to="/mis-pedidos"
           className="card p-5 flex flex-col items-center gap-2 hover:border-glam-300 transition-colors text-center group"
@@ -155,15 +155,6 @@ export function MiCuenta() {
           <MapPin className="w-8 h-8 text-glam-500 group-hover:scale-110 transition-transform" />
           <span className="font-medium text-gray-800">Mis direcciones</span>
           <span className="text-xs text-gray-400">Gestionar envíos</span>
-        </Link>
-
-        <Link
-          to="/mis-cursos"
-          className="card p-5 flex flex-col items-center gap-2 hover:border-glam-300 transition-colors text-center group"
-        >
-          <Video className="w-8 h-8 text-glam-500 group-hover:scale-110 transition-transform" />
-          <span className="font-medium text-gray-800">Mis cursos</span>
-          <span className="text-xs text-gray-400">Ver cursos comprados</span>
         </Link>
       </div>
     </div>

@@ -11,7 +11,6 @@ public class DescuentoDto
     public string TipoDescuento { get; set; } = null!;
     public string? Categoria { get; set; }
     public string? TipoUsuario { get; set; }
-    public string? Curso { get; set; }
     public string? MetodoPago { get; set; }
     public int? MetodoPagoId { get; set; }
     public DateTime? FechaInicio { get; set; }
@@ -30,7 +29,6 @@ public class CrearDescuentoDto
     public int TipoDescuentoId { get; set; }
     public int? CategoriaId { get; set; }
     public int? TipoUsuarioId { get; set; }
-    public int? CursoId { get; set; }
     public int? MetodoPagoId { get; set; }
     public DateTime? FechaInicio { get; set; }
     public DateTime? FechaFin { get; set; }

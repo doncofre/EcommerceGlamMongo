@@ -35,7 +35,6 @@ public class DescuentoService : IDescuentoService
             d.TipoDescuentoId != 5 &&
             d.CategoriaId == null &&
             d.TipoUsuarioId == null &&
-            d.CursoId == null &&
             d.MetodoPagoId == null);
 
         foreach (var d in descuentosGlobalesFiltrados)
@@ -154,7 +153,6 @@ public class DescuentoService : IDescuentoService
             TipoDescuentoId = dto.TipoDescuentoId,
             CategoriaId = dto.CategoriaId,
             TipoUsuarioId = dto.TipoUsuarioId,
-            CursoId = dto.CursoId,
             MetodoPagoId = dto.MetodoPagoId,
             FechaInicio = dto.FechaInicio,
             FechaFin = dto.FechaFin,
@@ -177,7 +175,6 @@ public class DescuentoService : IDescuentoService
         descuento.TipoDescuentoId = dto.TipoDescuentoId;
         descuento.CategoriaId = dto.CategoriaId;
         descuento.TipoUsuarioId = dto.TipoUsuarioId;
-        descuento.CursoId = dto.CursoId;
         descuento.MetodoPagoId = dto.MetodoPagoId;
         descuento.FechaInicio = dto.FechaInicio;
         descuento.FechaFin = dto.FechaFin;
@@ -251,7 +248,6 @@ public class DescuentoService : IDescuentoService
         TipoDescuento = d.TipoDescuento?.Descripcion ?? string.Empty,
         Categoria = d.Categoria?.Nombre,
         TipoUsuario = d.TipoUsuario?.Descripcion,
-        Curso = d.Curso?.Nombre,
         MetodoPago = d.MetodoPago?.Descripcion,
         MetodoPagoId = d.MetodoPagoId,
         FechaInicio = d.FechaInicio,

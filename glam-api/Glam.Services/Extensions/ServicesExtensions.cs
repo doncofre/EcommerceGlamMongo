@@ -34,7 +34,6 @@ public static class ServicesExtensions
         services.AddScoped<IProductoService, ProductoService>();
         services.AddScoped<IVentaService, VentaService>();
         services.AddScoped<IDescuentoService, DescuentoService>();
-        services.AddScoped<ICursoService, CursoService>();
         services.AddScoped<ICompraService, CompraService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IReporteService, ReporteService>();

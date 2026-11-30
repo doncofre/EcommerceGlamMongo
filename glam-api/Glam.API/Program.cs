@@ -46,35 +46,42 @@ builder.Services.AddControllers()
     });
 
 // Documentación Swagger (disponible en /api/docs, en formato Swagger 2.0)
+// Se arma a partir de los comentarios XML (///) de controladores y DTOs.
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new() { Title = "Glam API", Version = "v1" });
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "Glam API",
+        Version = "v1",
+        Description =
+            "API REST del e-commerce **Glam** (.NET 10 + MongoDB).\n\n" +
+            "**Autenticación:** `POST /api/auth/login` devuelve un JWT. Tocá **Authorize** y escribí " +
+            "`Bearer {token}`. Los endpoints con candado lo requieren; los marcados como *solo admin* además " +
+            "exigen rol `admin`.\n\n" +
+            "**Errores:** todas las respuestas de error tienen la forma `{ exito: false, mensaje, errores? }`. " +
+            "`errores` aparece solo en validaciones (400), con los mensajes por campo.\n\n" +
+            "**Usuarios de prueba:** `admin@glam.com / Admin123!` (admin) y `cliente@glam.com / Cliente123!` (user)."
+    });
 
-    // Habilitar autenticación JWT en Swagger
+    // Autenticación JWT: el botón Authorize de la UI agrega el header "Authorization: Bearer {token}"
+    // Swagger 2.0 no soporta el esquema "http bearer": se declara como API key en el header Authorization.
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
         Name = "Authorization",
-        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
         In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-        Description = "Ingresar el token JWT. Ejemplo: Bearer {tu_token}"
+        Description = "Escribí: Bearer {token}  (el token sale de POST /api/auth/login)."
     });
-    options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    // Candado + respuestas 401/403 solo en los endpoints que requieren sesión
+    options.OperationFilter<Glam.API.Swagger.SeguridadOperationFilter>();
+
+    // Comentarios XML de la API (controladores) y de Services (DTOs con sus validaciones)
+    foreach (var proyecto in new[] { "Glam.API", "Glam.Services" })
     {
-        {
-            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-            {
-                Reference = new Microsoft.OpenApi.Models.OpenApiReference
-                {
-                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
+        var xml = Path.Combine(AppContext.BaseDirectory, $"{proyecto}.xml");
+        if (File.Exists(xml)) options.IncludeXmlComments(xml, includeControllerXmlComments: true);
+    }
 });
 
 // CORS: permitir solicitudes desde el frontend y la app mobile
@@ -135,6 +142,10 @@ app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/api/docs/v1/swagger.json", "Glam API v1");
     options.RoutePrefix = "api/docs";
+    options.DocumentTitle = "Glam API · Documentación";
+    options.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.None); // secciones plegadas
+    options.DisplayRequestDuration();
+    options.EnablePersistAuthorization(); // mantiene el token al recargar la página
 });
 
 // HTTPS: solo en producción.
@@ -191,7 +202,7 @@ app.MapFallback(async context =>
 await Glam.Data.Context.MongoInitializer.InicializarAsync(
     app.Services.GetRequiredService<Glam.Data.Context.GlamMongoClient>());
 
-// Datos de ejemplo (productos, categorías, usuarios de prueba, cursos, ventas).
+// Datos de ejemplo (productos, categorías, usuarios de prueba, ventas).
 // Siempre en desarrollo; en producción solo si SembrarDatosDeEjemplo = true
 // (lo pide la consigna: el deploy tiene que tener datos). Solo inserta si la base está vacía.
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("SembrarDatosDeEjemplo"))

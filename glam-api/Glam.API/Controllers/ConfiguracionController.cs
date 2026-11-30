@@ -3,6 +3,7 @@ using Glam.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
+using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
 
@@ -13,7 +14,11 @@ namespace Glam.API.Controllers;
 // PUT solo admin.
 // =============================================
 
+/// <summary>
+/// Configuración general del sistema (datos de la cuenta bancaria para transferencias).
+/// </summary>
 [ApiController]
+[Produces("application/json")]
 [Route("api/[controller]")]
 public class ConfiguracionController : ControllerBase
 {
@@ -24,11 +29,13 @@ public class ConfiguracionController : ControllerBase
         _context = context;
     }
 
-    /// <summary>
-    /// Devuelve los datos de la cuenta bancaria para transferencias.
-    /// Público: el checkout los necesita sin autenticación.
-    /// </summary>
+    /// <summary>Datos de la cuenta bancaria para pagar por transferencia (público).</summary>
+    /// <remarks>
+    /// El checkout los muestra sin necesidad de iniciar sesión.
+    /// </remarks>
+    /// <response code="200">Datos bancarios.</response>
     [HttpGet("cuenta-bancaria")]
+    [ProducesResponseType(typeof(CuentaBancariaResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCuentaBancaria()
     {
         var claves = new[]
@@ -54,12 +61,13 @@ public class ConfiguracionController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Actualiza los datos de la cuenta bancaria (solo admin).
-    /// Hace un upsert: si la clave existe la actualiza, si no la crea.
-    /// </summary>
+    /// <summary>Actualiza los datos de la cuenta bancaria (solo admin).</summary>
+    /// <response code="200">Datos actualizados.</response>
+    /// <response code="400">Datos inválidos.</response>
     [HttpPut("cuenta-bancaria")]
     [Authorize(Policy = "SoloAdmin")]
+    [ProducesResponseType(typeof(MensajeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> PutCuentaBancaria([FromBody] CuentaBancariaRequest dto)
     {
         await UpsertAsync("cuenta_bancaria_banco",   dto.Banco   ?? "");

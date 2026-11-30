@@ -26,6 +26,7 @@ public static class MongoInitializer
         using var ctx = new GlamDbContext(mongo);
 
         await CrearColeccionesAsync(ctx);
+        await EliminarCursosAsync(ctx);
         await CrearIndicesAsync(ctx);
         await SembrarDatosDeReferenciaAsync(ctx);
         await SincronizarContadoresAsync(ctx);
@@ -46,6 +47,20 @@ public static class MongoInitializer
 
         if (!existentes.Contains(GlamDbContext.ColeccionContadores))
             await ctx.Database.CreateCollectionAsync(GlamDbContext.ColeccionContadores);
+    }
+
+    /// <summary>
+    /// Limpieza de bases creadas antes de quitar los cursos: borra sus colecciones,
+    /// el contador de videos, el tipo de descuento "Por Curso" y los descuentos de ese tipo.
+    /// </summary>
+    private static async Task EliminarCursosAsync(GlamDbContext ctx)
+    {
+        await ctx.Database.DropCollectionAsync("cursos");
+        await ctx.Database.DropCollectionAsync("usuariosCurso");
+        await ctx.Database.GetCollection<BsonDocument>(GlamDbContext.ColeccionContadores)
+            .DeleteOneAsync(new BsonDocument("_id", "cursos.videos"));
+        await ctx.TiposDescuento.Collection.DeleteOneAsync(t => t.Id == 4);
+        await ctx.Descuentos.Collection.DeleteManyAsync(d => d.TipoDescuentoId == 4);
     }
 
     // ─── 2. Índices ────────────────────────────────────────────
@@ -88,9 +103,6 @@ public static class MongoInitializer
         await Indices(ctx.DireccionesEnvio,
             Simple(Builders<DireccionEnvio>.IndexKeys.Ascending(d => d.UsuarioId)));
 
-        await Indices(ctx.UsuariosCurso,
-            Unico(Builders<UsuarioCurso>.IndexKeys.Ascending(uc => uc.UsuarioId).Ascending(uc => uc.CursoId)));
-
         await Indices(ctx.RefreshTokens,
             Unico(Builders<RefreshToken>.IndexKeys.Ascending(rt => rt.Token)),
             Simple(Builders<RefreshToken>.IndexKeys.Ascending(rt => rt.UsuarioId)));
@@ -122,7 +134,6 @@ public static class MongoInitializer
             new TipoDescuento { Id = 1, Descripcion = "Global" },
             new TipoDescuento { Id = 2, Descripcion = "Por Categoría" },
             new TipoDescuento { Id = 3, Descripcion = "Por Tipo de Cliente" },
-            new TipoDescuento { Id = 4, Descripcion = "Por Curso" },
             new TipoDescuento { Id = 5, Descripcion = "Por Método de Pago" });
 
         await InsertarSiFaltan(ctx.TiposEstadoVenta, t => t.Id,
@@ -190,7 +201,6 @@ public static class MongoInitializer
 
         await SincronizarEmbebidosAsync(ctx, ctx.Ventas.ColeccionRaw, "detalles", GlamDbContext.ContadorDetallesVenta);
         await SincronizarEmbebidosAsync(ctx, ctx.Compras.ColeccionRaw, "detalles", GlamDbContext.ContadorDetallesCompra);
-        await SincronizarEmbebidosAsync(ctx, ctx.Cursos.ColeccionRaw, "videos", GlamDbContext.ContadorVideos);
     }
 
     private static async Task SincronizarEmbebidosAsync(

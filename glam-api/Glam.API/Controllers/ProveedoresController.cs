@@ -2,11 +2,15 @@ using Glam.Data.Entities;
 using Glam.Data.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Glam.API.Swagger;
 
 namespace Glam.API.Controllers;
 
-/// <summary>Proveedores de mercadería (para registrar compras/ingresos).</summary>
+/// <summary>
+/// Proveedores de mercadería (para registrar compras). Solo admin.
+/// </summary>
 [ApiController]
+[Produces("application/json")]
 [Route("api/[controller]")]
 [Authorize(Policy = "SoloAdmin")]
 public class ProveedoresController : ControllerBase
@@ -19,7 +23,9 @@ public class ProveedoresController : ControllerBase
     }
 
     /// <summary>Lista los proveedores activos, ordenados por nombre.</summary>
+    /// <response code="200">Proveedores.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<ProveedorDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetTodos()
     {
         var proveedores = await _unitOfWork.Proveedores.GetAllAsync();
@@ -29,8 +35,17 @@ public class ProveedoresController : ControllerBase
             .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Telefono, p.Email)));
     }
 
-    /// <summary>Crea un proveedor. Si ya existe uno activo con el mismo nombre, devuelve ese.</summary>
+    /// <summary>Crea un proveedor.</summary>
+    /// <remarks>
+    /// Si ya existe uno activo con el mismo nombre (sin distinguir mayúsculas), devuelve ese con 200.
+    /// </remarks>
+    /// <response code="201">Proveedor creado.</response>
+    /// <response code="200">Ya existía un proveedor con ese nombre.</response>
+    /// <response code="400">Nombre vacío o de más de 150 caracteres.</response>
     [HttpPost]
+    [ProducesResponseType(typeof(ProveedorDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProveedorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearProveedorDto dto)
     {
         var nombre = dto.Nombre?.Trim();
