@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getVentas, type FiltrosVenta, type PaginaVentas } from '../../api/ventas.api'
 import { Spinner } from '../../components/ui/Spinner'
 import { AlertaMensaje } from '../../components/ui/AlertaMensaje'
+import { Paginacion } from '../../components/ui/Paginacion'
 import { Badge, badgeDeEstadoVenta } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { formatearPrecio, formatearFechaHora } from '../../helpers/formato.helpers'
@@ -138,18 +139,14 @@ export function AdminVentas() {
           </div>
 
           {/* Paginación */}
-          {pagina && pagina.totalPaginas > 1 && (
-            <div className="flex justify-center gap-2 mt-4">
-              <Button variante="secondary" tamaño="sm" disabled={paginaActual === 1} onClick={() => setPaginaActual((p) => p - 1)}>
-                ← Anterior
-              </Button>
-              <span className="flex items-center text-sm text-gray-500 px-3">
-                {paginaActual} / {pagina.totalPaginas}
-              </span>
-              <Button variante="secondary" tamaño="sm" disabled={paginaActual === pagina.totalPaginas} onClick={() => setPaginaActual((p) => p + 1)}>
-                Siguiente →
-              </Button>
-            </div>
+          {pagina && (
+            <Paginacion
+              pagina={paginaActual}
+              totalPaginas={pagina.totalPaginas}
+              totalItems={pagina.totalItems}
+              onCambiar={setPaginaActual}
+              className="mt-4"
+            />
           )}
         </>
       )}
